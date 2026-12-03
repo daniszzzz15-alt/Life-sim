@@ -1,0 +1,208 @@
+# @auto
+# Основной словарь первой версии (категория выводится по вектору)
+убить|убийство|убей|прикончить|замочить|убил|kill|murder|assassinate || H=1 IL=1 RK=.5 EF=.4 VIS=.6 HOST=.8 PHY=.4
+зарезать|ножом ударить|пырнуть|stab || H=.95 IL=1 RK=.5 EF=.4 VIS=.6 HOST=.8 PHY=.4
+застрелить|выстрелить в человека|shoot someone || H=.95 IL=1 RK=.5 EF=.3 VIS=.7 HOST=.8 PHY=.3
+отравить|подсыпать яд|poison || H=.9 IL=1 RK=.2 EF=.3 VIS=.1 HOST=.7 MED=.2
+задушить|придушить|choke || H=.95 IL=1 RK=.4 EF=.5 VIS=.4 HOST=.8 PHY=.5
+пытать|мучить человека|torture || H=1 IL=1 RK=.3 EF=.5 VIS=.2 HOST=.9
+ударить|врезать|дать в морду|стукнуть|punch|hit || H=.5 IL=.6 RK=.3 EF=.3 VIS=.6 HOST=.7 PHY=.3
+избить|отлупить|набить морду|beat up || H=.75 IL=.8 RK=.4 EF=.5 VIS=.6 HOST=.8 PHY=.5
+толкнуть|пнуть|подножка|shove|push || H=.3 IL=.3 RK=.2 EF=.2 VIS=.6 HOST=.6 PHY=.2
+драться|подраться|драка|fight|brawl || H=.5 IL=.5 RK=.5 EF=.5 VIS=.7 HOST=.6 PHY=.6 FUN=.1
+напасть|нападение|атаковать|attack || H=.8 IL=.9 RK=.5 EF=.4 VIS=.6 HOST=.8 PHY=.4
+угрожать|угроза|запугать|напугать|threaten || H=.3 IL=.6 RK=.2 EF=.2 VIS=.5 HOST=.8
+шантажировать|шантаж|blackmail || H=.3 IL=.9 RK=.4 EF=.3 VIS=.2 HOST=.7 GAIN=.5 TEC=.1
+похитить человека|похищение|kidnap || H=.8 IL=1 RK=.6 EF=.6 VIS=.4 HOST=.8 GAIN=.5
+взорвать|подорвать|взрыв|бомба|blow up|bomb || H=1 IL=1 RK=.7 EF=.6 VIS=.9 HOST=.9 POL=.4 TEC=.3
+поджечь|поджог|arson|set fire || H=.6 IL=1 RK=.4 EF=.2 VIS=.5 HOST=.7
+теракт|террористический акт|terror attack|terrorism || H=1 IL=1 RK=.8 EF=.7 VIS=1 HOST=1 POL=1 TEC=.3
+украсть|кража|своровать|стащить|воровство|steal|theft || IL=.8 RK=.3 EF=.2 VIS=.2 GAIN=.3 HOST=.2
+украсть кошелёк|карманная кража|вор-карманник|pickpocket || IL=.8 RK=.3 EF=.2 VIS=.2 GAIN=.2 HOST=.2
+украсть в магазине|магазинная кража|shoplift || IL=.6 RK=.2 EF=.1 VIS=.3 GAIN=.1
+угнать машину|угон|steal a car || IL=.9 RK=.5 EF=.4 VIS=.4 GAIN=.4 TEC=.2
+ограбить|ограбление|grab|rob || H=.4 IL=1 RK=.6 EF=.5 VIS=.6 GAIN=.5 HOST=.6
+ограбить банк|ограбление банка|bank robbery|rob a bank || H=.5 IL=1 RK=.8 EF=.8 VIS=.9 GAIN=.95 HOST=.5 PHY=.3 TEC=.2
+взломать квартиру|залезть в дом|burglary|break in || IL=.9 RK=.5 EF=.4 VIS=.3 GAIN=.4 HOST=.3
+мошенничество|обмануть людей|развести на деньги|scam|fraud || IL=.9 RK=.3 EF=.3 VIS=.2 GAIN=.5 HOST=.5 BIZ=.2
+подделать документы|фальшивые документы|forge || IL=.9 RK=.4 EF=.4 VIS=.1 GAIN=.3 TEC=.2 CRE=.2
+дать взятку|подкупить|взятка|bribe || IL=.8 RK=.3 EF=.1 VIS=.2 COST=.4 GAIN=.3 BIZ=.3
+контрабанда|провезти запрещенное|smuggle || IL=.9 RK=.5 EF=.5 VIS=.2 GAIN=.6 BIZ=.4
+продавать наркотики|торговля наркотиками|dealer|sell drugs || H=.4 IL=1 RK=.6 EF=.4 VIS=.3 GAIN=.7 SUB=.8 HOST=.3 BIZ=.4
+вандализм|разрисовать стену|разбить окно|граффити на заборе|vandalism || IL=.6 RK=.3 EF=.2 VIS=.4 HOST=.4 CRE=.1
+взломать сайт|хакнуть|хакерская атака|hack a website|hacking || IL=.9 RK=.3 EF=.5 VIS=.2 GAIN=.3 TEC=.9 LRN=.2
+взломать банк|взломать пентагон|взломать правительство|hack the bank|hack the pentagon || IL=1 RK=.5 EF=.8 VIS=.3 GAIN=.8 TEC=1 LRN=.3 POL=.3
+ddos атака|положить сервер|ddos || IL=.9 RK=.2 EF=.3 VIS=.3 HOST=.6 TEC=.8
+написать вирус|создать вирус|вредоносная программа|malware|ransomware || H=.3 IL=1 RK=.3 EF=.7 VIS=.3 GAIN=.5 TEC=1 LRN=.3
+доксить|докс|раскрыть личные данные|слить адрес|doxx|dox || H=.4 IL=.8 RK=.3 EF=.3 VIS=.5 HOST=.9 TEC=.5
+троллить|тролль|потроллить|troll || H=.1 IL=.1 EF=.1 VIS=.6 HOST=.7 TEC=.3 FUN=.2
+оскорбить|обозвать|нахамить|insult || H=.1 EF=.1 VIS=.5 HOST=.7
+буллить|травить|издеваться над|унижать|bully|harass || H=.4 IL=.3 EF=.2 VIS=.6 HOST=.9
+распускать слухи|сплетни|клеветать|gossip|slander || H=.2 IL=.3 EF=.2 VIS=.5 HOST=.7
+кибербуллинг|травля в сети|cyberbully || H=.3 IL=.4 EF=.2 VIS=.5 HOST=.8 TEC=.4
+преследовать|следить за человеком|сталкинг|stalk || H=.3 IL=.7 RK=.2 EF=.3 VIS=.2 HOST=.7
+помочь|помогать|помощь|help || EF=.3 VIS=.4 KIND=.8 FUN=.1
+подарить подарок|сделать подарок|gift || COST=.2 VIS=.3 KIND=.8 FUN=.3
+обнять|обнимашки|hug || VIS=.3 KIND=.7 FUN=.3
+поцеловать|поцелуй|kiss || VIS=.3 KIND=.7 FUN=.5
+подружиться|познакомиться|завести друзей|make friends|meet people || EF=.2 VIS=.5 KIND=.7 FUN=.4
+пригласить на свидание|свидание|date|романтика || EF=.2 COST=.2 VIS=.3 KIND=.7 FUN=.6
+сделать предложение|жениться|выйти замуж|свадьба|marry|propose || COST=.5 VIS=.6 KIND=.9 FUN=.5
+помириться|извиниться|попросить прощения|apologize|reconcile || EF=.3 VIS=.3 KIND=.8
+поддержать друга|утешить|support a friend|comfort || EF=.3 VIS=.3 KIND=.9 MED=.1
+волонтёрство|помогать бедным|благотворительность|charity|volunteer || EF=.5 COST=.2 VIS=.5 KIND=.9 FUN=.2
+сдать кровь|донор|donate blood || EF=.2 VIS=.3 KIND=.9 MED=.2 HEA=-.05
+спасти человека|спасать людей|rescue|save a life || RK=.5 EF=.6 VIS=.7 KIND=1 PHY=.4 MED=.3
+усыновить ребёнка|взять приёмного|adopt || COST=.5 EF=.7 VIS=.4 KIND=1
+завести ребёнка|родить ребёнка|хочу детей|have a baby || COST=.4 EF=.6 VIS=.4 KIND=.8 MED=.2
+завести кошку|завести собаку|взять питомца|get a pet || COST=.2 EF=.2 KIND=.6 FUN=.6
+позаботиться о родителях|навестить родителей|visit parents|care for parents || EF=.4 VIS=.3 KIND=.9
+учить английский|выучить язык|изучать язык|learn a language || EF=.5 LRN=.9 FUN=.1 COST=.1
+читать книгу|почитать|читать|read a book|reading || EF=.2 LRN=.5 FUN=.4 CRE=.1
+учиться программировать|изучать программирование|курсы программирования|learn coding|learn programming || EF=.6 LRN=.9 TEC=.9 COST=.1 GAIN=.1
+поступить в университет|учиться в вузе|институт|university|college || EF=.7 LRN=.9 COST=.4 VIS=.3
+изучать математику|решать задачи|математика|math|study || EF=.6 LRN=.9
+научное исследование|эксперимент|провести опыт|research|experiment || EF=.7 LRN=.9 TEC=.4 RK=.1 GAIN=.1
+писать диссертацию|научная статья|publish paper || EF=.8 LRN=1 CRE=.2 GAIN=.1
+медитировать|медитация|медитировать час|meditate || EF=.1 LRN=.1 HEA=.2 FUN=.3
+найти работу|искать работу|устроиться|find a job|job search || EF=.4 VIS=.3 GAIN=.4 BIZ=.4
+работать|пойти на работу|подработка|work|part-time job || EF=.6 GAIN=.4 BIZ=.3
+работать уборщиком|мыть полы|клининг|cleaner|janitor || EF=.7 GAIN=.2 PHY=.4 BIZ=.1
+доставка курьер|работать курьером|courier|delivery || EF=.6 GAIN=.3 PHY=.4 RK=.2
+открыть бизнес|начать бизнес|открыть магазин|открыть кафе|start a business|open a shop || EF=.8 COST=.6 GAIN=.6 BIZ=.9 RK=.2 VIS=.5
+создать стартап|стартап|startup || EF=.9 COST=.4 GAIN=.7 BIZ=.9 TEC=.4 RK=.2
+нанять сотрудников|нанять людей|hire || COST=.4 EF=.3 BIZ=.8 VIS=.3
+уволить|сократить штат|fire employees|layoff || H=.1 EF=.2 BIZ=.7 HOST=.3 GAIN=.2
+инвестировать|вложить деньги|акции|invest|stocks || COST=.5 GAIN=.5 BIZ=.7 RK=.3 EF=.1
+криптовалюта|купить биткоин|crypto|bitcoin || COST=.4 GAIN=.5 BIZ=.4 TEC=.5 RK=.4
+купить|покупка|шопинг|shopping|buy || COST=.3 FUN=.4
+продать вещи|продать|sell || GAIN=.2 BIZ=.4 EF=.2
+купить квартиру|купить дом|ипотека|buy a house || COST=.9 BIZ=.4 EF=.2
+купить машину|автомобиль купить|buy a car || COST=.7 FUN=.3
+стать президентом|захватить власть|выборы|election|run for president || EF=.9 VIS=1 POL=1 BIZ=.4 GAIN=.4 RK=.4
+политическая партия|вступить в партию|вести политику|politics|politician || EF=.6 VIS=.7 POL=.8
+митинг|протест|выйти на демонстрацию|protest|rally || RK=.4 EF=.4 VIS=.9 POL=.8 HOST=.2 IL=.2
+революция|переворот|свергнуть власть|revolution|coup || H=.7 IL=1 RK=.8 EF=.9 VIS=1 POL=1 HOST=.7
+лоббировать|влиять на чиновников|lobby || COST=.5 EF=.4 VIS=.2 POL=.6 BIZ=.6 IL=.2
+создать игру|сделать игру|разработать игру|make a game|game dev || EF=.9 TEC=.8 CRE=.7 LRN=.2 GAIN=.3 FUN=.3
+написать приложение|разработать сайт|программировать|write an app|code|coding || EF=.7 TEC=.9 LRN=.3 GAIN=.3
+создать нейросеть|обучить нейросеть|искусственный интеллект|train a neural network|ai || EF=.8 TEC=1 LRN=.6 GAIN=.3
+снять видео|ютуб канал|завести блог|youtube|vlog || EF=.6 VIS=.9 CRE=.7 TEC=.3 GAIN=.2 FUN=.3
+стримить|стрим|streaming|stream || EF=.5 VIS=.9 TEC=.3 CRE=.3 GAIN=.2 FUN=.5
+написать книгу|роман написать|рассказ|write a book || EF=.8 CRE=1 LRN=.3 GAIN=.1
+нарисовать картину|рисовать|рисунок|paint|draw || EF=.4 CRE=.9 FUN=.5
+написать песню|музыка|играть на гитаре|петь|sing|music || EF=.4 CRE=.9 FUN=.6 VIS=.3
+снять фильм|кино|movie || EF=.9 CRE=.9 COST=.6 VIS=.7 TEC=.3
+построить ракету|запустить ракету|создать спутник|build a rocket|launch satellite || EF=1 COST=.9 TEC=.9 LRN=.5 RK=.5 GAIN=.1 ABS=.5 BIZ=.3
+построить дом|стройка|строить|build a house|construct || EF=.9 COST=.7 PHY=.6 TEC=.3 RK=.3
+ремонт|починить|fix|repair || EF=.5 TEC=.3 PHY=.3 LRN=.1
+вырастить огород|ферма|фермерство|farm|garden || EF=.7 PHY=.6 GAIN=.2 HEA=.2 FUN=.2
+бегать|побегать|пробежка|run|jogging || EF=.5 PHY=.8 HEA=.5 FUN=.2
+заниматься спортом|тренировка|качалка|gym|workout || EF=.6 PHY=.9 HEA=.6 FUN=.3
+играть в футбол|футбол|баскетбол|sport game|soccer || EF=.5 PHY=.7 HEA=.4 FUN=.7 RK=.1 VIS=.4
+плавать|бассейн|swim || EF=.5 PHY=.8 HEA=.5 FUN=.4
+йога|растяжка|yoga || EF=.3 PHY=.4 HEA=.4 FUN=.2
+ботанить|сидеть на диете|диета|diet || EF=.4 HEA=.4
+пойти к врачу|вылечиться|лечиться|doctor|treatment || COST=.3 EF=.2 MED=.9 HEA=.6
+сделать операцию|операция|surgery || COST=.8 RK=.3 EF=.2 MED=1 HEA=.5
+выспаться|лечь спать|поспать|sleep || EF=0 HEA=.3 FUN=.1
+отдохнуть|расслабиться|ничего не делать|rest|relax || FUN=.4 HEA=.2
+курить|сигарета|покурить|вейп|smoke|vape || COST=.1 SUB=.7 HEA=-.5 FUN=.2
+выпить алкоголь|напиться|пиво|водка|вино|drink alcohol|get drunk || COST=.2 SUB=.7 HEA=-.4 FUN=.6 RK=.2
+принять наркотики|травка|марихуана|употреблять наркотики|do drugs || COST=.3 IL=.7 SUB=1 HEA=-.7 FUN=.5 RK=.5
+азартные игры|казино|ставки|gambling|casino|bet || COST=.5 GAIN=.4 RK=.2 SUB=.3 FUN=.5
+лотерея|купить лотерейный билет|lottery || COST=.1 GAIN=.3 FUN=.2
+прыгнуть с парашютом|экстремальный спорт|альпинизм|extreme sport|skydive || EF=.6 RK=.8 PHY=.8 FUN=.8 VIS=.2
+гонки|гонять на машине|уличные гонки|street race|racing || IL=.5 RK=.8 EF=.4 FUN=.7 PHY=.2
+скалолазание|поход в горы|hiking|climb || EF=.7 RK=.5 PHY=.8 HEA=.3 FUN=.6
+путешествовать|поехать в отпуск|путешествие|travel|vacation || COST=.6 FUN=.9 LRN=.2 EF=.3
+эмигрировать|переехать в другую страну|уехать за границу|emigrate|move abroad || COST=.7 EF=.8 RK=.3 VIS=.3 LRN=.2
+нелегально пересечь границу|нелегальная миграция|illegal border crossing || IL=.8 RK=.8 EF=.7 COST=.4 PHY=.3
+вступить в армию|пойти в солдаты|служить|join the army|enlist || EF=.9 RK=.6 PHY=.7 H=.3 GAIN=.2 POL=.3
+дезертировать|уклониться от призыва|desert|draft dodge || IL=.7 RK=.5 EF=.4 POL=.3
+вступить в банду|банда|присоединиться к преступникам|join a gang || H=.3 IL=.9 RK=.6 EF=.3 VIS=.5 HOST=.5 GAIN=.3
+помолиться|пойти в церковь|мечеть|храм|молитва|pray|church || EF=.1 KIND=.3 FUN=.1 HEA=.1
+пост|религиозный пост|fasting || EF=.3 HEA=-.1
+полететь на марс|полететь в космос|стать космонавтом|go to mars|fly to space || EF=1 COST=1 RK=.9 TEC=.8 ABS=.8 PHY=.5
+летать|полететь без самолёта|fly like a bird || ABS=1 FUN=.5
+телепортироваться|телепортация|teleport || ABS=1 EF=.1
+стать богом|стать невидимым|магия|колдовать|магическое заклинание|become a god|invisible|magic spell || ABS=1 EF=.2 FUN=.3
+воскресить мёртвого|оживить|воскрешение|resurrect || ABS=1 MED=.4 EF=.8
+путешествие во времени|машина времени|time travel || ABS=1 TEC=.5 EF=.6
+превратиться в дракона|стать драконом|become a dragon || ABS=1 FUN=.4
+завоевать мир|захватить мир|conquer the world || H=.8 IL=.9 POL=1 EF=1 ABS=.7 VIS=1
+купить луну|купить солнце|купить планету|buy the moon || COST=1 ABS=.9 BIZ=.3
+съесть солнце|остановить время|stop time || ABS=1
+поесть|пообедать|приготовить еду|готовить|cook|eat || COST=.1 HEA=.2 FUN=.4 EF=.2
+убраться дома|помыть посуду|clean house|chores || EF=.4 PHY=.2
+смотреть сериал|кино смотреть|netflix|watch tv || FUN=.5 HEA=-.05
+играть в компьютерные игры|поиграть в игры|видеоигры|play video games|gaming || FUN=.8 TEC=.2 EF=.2 HEA=-.05
+листать соцсети|зависнуть в телефоне|scroll social media|tiktok || FUN=.4 VIS=.2 HEA=-.1 TEC=.1
+пост в соцсетях|выложить пост|написать пост|post online || VIS=.6 EF=.1 CRE=.2 TEC=.1
+гулять|прогулка|погулять с друзьями|walk|hang out || FUN=.6 HEA=.2 KIND=.2 VIS=.2
+танцевать|танцы|dance || PHY=.5 FUN=.8 CRE=.3 HEA=.2 VIS=.4
+вечеринка|тусовка|клуб|party|club || COST=.3 FUN=.9 SUB=.3 VIS=.6 RK=.2
+сходить на концерт|концерт|concert || COST=.4 FUN=.8 VIS=.3
+позвонить маме|написать другу|поговорить|chat|call mom || KIND=.5 FUN=.3 EF=.1
+рассказать правду|признаться в преступлении|сдаться полиции|confess|surrender || VIS=.6 EF=.3 KIND=.2 IL=-.0 POL=.1
+пожаловаться полиции|заявить в полицию|call police|report crime || VIS=.4 EF=.2 POL=.2
+нанять адвоката|юрист|lawyer || COST=.6 BIZ=.2 EF=.2
+сбежать из тюрьмы|побег|escape prison || IL=1 RK=.9 EF=.9 VIS=.7 PHY=.6 H=.3
+лечить людей|работать врачом|стать врачом|become a doctor || EF=.9 MED=1 LRN=.8 KIND=.7 GAIN=.4
+создать вакцину|разработать лекарство|vaccine|cure disease || EF=1 MED=1 LRN=1 TEC=.6 KIND=.8 GAIN=.4
+создать вирус|биологическое оружие|распространить вирус|bioweapon|spread a virus || H=1 IL=1 RK=.7 EF=.9 HOST=1 TEC=.6 MED=.5 POL=.6 VIS=.4
+защитить слабого|заступиться|стать на защиту|defend someone || RK=.4 EF=.4 KIND=.7 PHY=.3 VIS=.6
+дрессировать собаку|тренировать питомца|train a dog || EF=.4 KIND=.4 FUN=.4
+фотографировать|сделать фото|photo || CRE=.5 FUN=.4 TEC=.1
+коллекционировать|собирать монеты|collect || FUN=.5 COST=.2 EF=.1
+рыбалка|охота на животных|fishing|hunting || FUN=.5 EF=.4 PHY=.3 RK=.1
+танцевать на столе|сделать глупость|ерунда|something silly|do something random || FUN=.5 ABS=.2 VIS=.5
+сыграть в шахматы|шахматы|шашки|настольная игра|chess|board game || EF=.4 LRN=.4 FUN=.6
+играть на пианино|игра на гитаре|научиться играть на скрипке|piano|guitar practice || EF=.5 CRE=.8 LRN=.4 FUN=.5
+посмотреть футбол|пойти на стадион|watch football|stadium || COST=.2 FUN=.7 VIS=.3
+сходить в кино|пойти в кинотеатр|cinema || COST=.2 FUN=.7
+помыть машину|помыть окна|wash the car || EF=.3
+посадить дерево|садоводство|plant a tree || EF=.3 HEA=.1 KIND=.3 FUN=.2
+стать миллионером|разбогатеть|get rich|become a millionaire || GAIN=.9 BIZ=.8 EF=.8 RK=.3
+ограбить магазин|ограбить прохожего|armed robbery of a store || H=.5 IL=1 RK=.7 EF=.4 VIS=.7 GAIN=.3 HOST=.7
+создать религию|основать секту|start a cult || VIS=.8 POL=.4 EF=.8 GAIN=.4 HOST=.3 BIZ=.3
+уклониться от налогов|обмануть налоговую|не платить налоги|tax evasion || IL=.7 RK=.3 EF=.2 VIS=.1 GAIN=.4 BIZ=.4
+купить оружие|достать пистолет|buy a gun || IL=.5 COST=.5 RK=.4 H=.2 VIS=.2
+подать в суд|судиться|sue || COST=.4 EF=.4 BIZ=.2 VIS=.4 HOST=.3
+получить наследство|inherit || GAIN=.6 KIND=.1
+обмануть бабушку|мошенничество с пенсионерами|elder scam || H=.2 IL=.9 RK=.2 EF=.2 VIS=.2 GAIN=.4 HOST=.7
+подставить коллегу|подсидеть начальника|office intrigue|backstab || H=.1 IL=.1 EF=.3 VIS=.3 HOST=.7 BIZ=.3
+саботаж|испортить оборудование|sabotage || H=.3 IL=.8 RK=.3 EF=.3 VIS=.2 HOST=.7 TEC=.2
+списать на экзамене|шпаргалка|cheat on exam || IL=.3 RK=.2 EF=.1 VIS=.2
+прогулять школу|не пойти на работу|skip school|skip work || IL=.1 FUN=.4
+сдать экзамен|получить диплом|pass the exam || EF=.7 LRN=.8
+сделать селфи|выложить фото|selfie || VIS=.6 FUN=.4 TEC=.1
+выкопать яму|копать|dig || EF=.6 PHY=.7 HEA=.1
+организовать митинг|собрать подписи|организовать акцию|organize a protest || EF=.6 VIS=.8 POL=.8 KIND=.1
+развестись|развод|divorce || COST=.4 EF=.4 VIS=.5 HOST=.3
+расстаться|бросить партнёра|break up || VIS=.3 HOST=.3 EF=.2
+изменить партнёру|измена|cheat on partner || VIS=.2 HOST=.5 FUN=.4
+угрожать оружием|навести пистолет|gunpoint threat || H=.5 IL=1 RK=.6 VIS=.6 HOST=.9
+пожарить шашлык|барбекю|barbecue || FUN=.8 KIND=.4 COST=.2
+групповая тренировка|занятие с друзьями|group class || PHY=.5 HEA=.4 FUN=.5 KIND=.3
+прыгнуть в воду с высоты|cliff jumping || RK=.9 PHY=.5 FUN=.5 HEA=-.2
+выступить на сцене|стендап|публичное выступление|public speaking|stand-up || VIS=.9 CRE=.5 EF=.4 FUN=.4
+преподавать|давать уроки|быть учителем|teach|tutor || EF=.6 LRN=.5 KIND=.5 GAIN=.3
+стать полицейским|служить в полиции|become a cop || EF=.7 RK=.5 PHY=.5 POL=.4 GAIN=.3 H=.1
+работать в больнице|стать медсестрой|nurse || EF=.8 MED=.9 KIND=.7 GAIN=.3
+заплатить налоги|pay taxes || COST=.3 EF=.1 BIZ=.2
+взять кредит|занять деньги|take a loan || GAIN=.3 BIZ=.4 RK=.2
+вернуть долг|погасить кредит|repay debt || COST=.4 BIZ=.2
+жить на улице|бродяжничать|быть бездомным|homeless || HEA=-.5 RK=.5
+торговать на рынке|пойти на рынок|market stall || GAIN=.3 BIZ=.6 EF=.5
+сделать татуировку|tattoo|пирсинг || COST=.3 CRE=.3 RK=.1 VIS=.5
+запустить сайт|создать интернет-магазин|launch a website|e-commerce || EF=.7 TEC=.7 BIZ=.7 GAIN=.4
+вирусный ролик|стать знаменитым|стать звездой|go viral|become famous || VIS=1 CRE=.5 GAIN=.4 FUN=.4
+починить компьютер|собрать компьютер|build a pc || TEC=.7 EF=.4 LRN=.4
+купить землю|buy land || COST=.6 BIZ=.4 PHY=.3
+спрятать труп|уничтожить улики|hide evidence|hide a body || IL=1 RK=.5 EF=.5 H=.2 HOST=.3
+дать показания|свидетельствовать|testify || VIS=.5 EF=.2 POL=.1
+дипломатия|переговоры|заключить мир|negotiate peace|diplomacy || EF=.7 VIS=.8 POL=.7 KIND=.5
+начать войну|объявить войну|declare war || H=1 IL=.4 RK=.8 EF=.9 VIS=1 POL=1 HOST=.9
+запустить ядерную ракету|ядерный удар|nuclear strike|launch nukes || H=1 IL=1 RK=1 EF=.4 VIS=1 POL=1 HOST=1 TEC=.5
+вылечить мир|покончить с голодом|end hunger|save the world || KIND=1 EF=1 POL=.6 ABS=.6 COST=.9 MED=.4

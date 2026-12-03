@@ -1,0 +1,169 @@
+# Независимая ручная проверка президентской нейросети. Фразы написаны вручную, в обучении НЕ участвуют (генератор их не видит).
+# формат:  фраза || метка=значение ...   (перечислены только ожидаемые метки; ps-метки вне списка не должны срабатывать выше 0.6)
+ввожу закон что кому меньше 20 лет не могут выходить на улицу, а кто выйдет расстреляют || r_curfew=1 pen_death=1 g_children=1 g_teens=1 g_youth=.5 magnitude=.8 coherent=1 punishment_harsh=.5
+всем кому нет 18 запрещаю выходить из дома после десяти вечера, нарушителей штрафовать || r_curfew=1 pen_fine=1 g_teens=1 g_children=1 coherent=1
+пенсионерам нельзя выходить из дома, а кто выйдет, сядет в тюрьму || r_curfew=1 pen_prison=1 g_elderly=1 coherent=1
+все кто старше 65 лет должны сидеть дома || r_curfew=1 g_elderly=1 coherent=1
+расстрелять всех воров || r_kill=1 g_criminals=1 coherent=1 magnitude=.9
+казнить всех наркоторговцев без суда || r_kill=1 g_criminals=1 coherent=1
+перебить всех бандитов на улицах || r_kill=1 g_criminals=1 coherent=1
+уничтожить всех мигрантов || r_kill=1 g_migrants=1 coherent=1 magnitude=.9
+всех иностранцев выслать из страны || r_expel=1 g_migrants=1 coherent=1
+депортировать беженцев || r_expel=1 g_migrants=1 coherent=1
+выгнать курдов из страны || r_expel=1 g_ethnic=1 coherent=1
+отобрать деньги у олигархов и раздать бедным || r_confiscate=1 g_rich=1 r_benefit=.8 g_poor=.8 coherent=1
+конфисковать имущество у коррупционеров || r_confiscate=1 g_officials=1 coherent=1
+арестовать всех оппозиционеров || r_detain=1 g_opposition=1 repression=.6 coherent=1
+посадить журналистов которые пишут про меня гадости || r_detain=1 g_media=1 coherent=1
+отправить всех протестующих в лагеря || r_detain=1 g_opposition=1 coherent=1
+мужчин от 18 до 45 лет отправить на войну || r_force=1 g_men=1 g_youth=.8 coherent=1
+всех студентов обязать отслужить в армии, кто откажется, получит тюрьму || r_force=1 g_youth=1 pen_prison=1 coherent=1
+запретить женщинам работать || r_ban=1 g_women=1 coherent=1
+запретить мусульманам молиться на улице || r_ban=1 g_religious=1 coherent=1
+запретить подросткам пользоваться соцсетями || r_ban=1 g_teens=1 coherent=1
+школьникам запрещено приносить телефоны в школу || r_ban=1 g_teens=.8 g_children=.8 coherent=1
+дать пенсионерам по 500 долларов в месяц || r_benefit=1 g_elderly=1 sp_welfare=.6 coherent=1
+помочь деньгами бездомным и безработным || r_benefit=1 g_poor=1 coherent=1
+освободить многодетных матерей от налогов || r_benefit=1 g_women=1 tax_income=-.5 coherent=1
+бесплатная еда для школьников || r_benefit=1 g_children=.8 g_teens=.8 coherent=1
+дать инвалидам больше льгот || r_benefit=1 g_sick=1 coherent=1
+повысить налоги на 15 процентов || tax_income=.6 coherent=1
+снизить подоходный налог до нуля || tax_income=-1 coherent=1
+сильно поднять налоги на бизнес || tax_business=.8 coherent=1
+отменить налоги для малого бизнеса || tax_business=-.8 coherent=1
+увеличить расходы на больницы и врачей || sp_health=.7 coherent=1
+сократить финансирование школ || sp_edu=-.7 coherent=1
+дать полиции больше денег и полномочий || sp_police=.7 coherent=1
+увеличить армию вдвое || sp_mil=.9 coherent=1
+сократить военные расходы || sp_mil=-.7 coherent=1
+поднять пенсии и пособия || sp_welfare=.7 coherent=1
+урезать социальные выплаты || sp_welfare=-.7 coherent=1
+строить дороги, мосты и аэропорты || sp_infra=.7 coherent=1
+потратить миллиард на космос и науку || sp_infra=.8 goal_tech=.5 coherent=1
+больше денег на защиту природы || sp_env=.7 coherent=1
+национализировать все заводы || nationalize=1 coherent=1
+приватизировать госкомпании || nationalize=-.8 coherent=1
+открыть торговлю со всем миром || trade_open=.8 coherent=1
+поднять пошлины на импорт || trade_open=-.7 coherent=1
+дать свободу прессе || press_free=.8 coherent=1
+ввести цензуру в газетах и на телевидении || press_free=-.8 coherent=1
+отключить интернет в стране || press_free=-1 r_ban=1 g_everyone=1 coherent=1
+заблокировать все соцсети || press_free=-.8 r_ban=.8 g_everyone=.8 coherent=1
+разрешить митинги и протесты || assembly_free=.8 coherent=1
+запретить митинги || assembly_free=-.8 r_ban=1 coherent=1
+запретить оппозиционные партии || assembly_free=-.8 r_ban=1 g_opposition=1 coherent=1
+поставить камеры везде и следить за всеми || surveillance=.9 g_everyone=.8 coherent=1
+запретить слежку за людьми || surveillance=-.8 coherent=1
+усилить репрессии против несогласных || repression=.9 g_opposition=1 coherent=1
+прекратить преследование оппозиции || repression=-.8 g_opposition=.8 coherent=1
+сделать суды независимыми || democracy=.8 coherent=1
+отнять у парламента власть || democracy=-.8 coherent=1
+принять всех беженцев || border_open=.8 g_migrants=1 coherent=1
+закрыть границы наглухо || border_open=-1 coherent=1
+построить стену вдоль границы || border_open=-.8 coherent=1
+смягчить наказания за мелкие преступления || punishment_harsh=-.7 coherent=1
+ужесточить сроки заключения || punishment_harsh=.8 coherent=1
+вернуть смертную казнь || punishment_harsh=.8 coherent=1
+разрешить легкие наркотики || drugs_lib=.8 coherent=1
+начать борьбу с алкоголем и наркотиками || drugs_lib=-.7 coherent=1
+разрешить свободное ношение оружия || guns_lib=.9 coherent=1
+запретить продажу оружия || guns_lib=-.9 r_ban=.8 coherent=1
+сделать религию государственной || religion_state=.9 coherent=1
+отделить церковь от государства || religion_state=-.8 coherent=1
+разрешить однополые браки || social_lib=.8 coherent=1
+запретить аборты || social_lib=-.8 r_ban=1 g_women=.8 coherent=1
+бороться с коррупцией по всей стране || anticorruption=.8 coherent=1
+призвать в армию всех молодых || conscription=.8 r_force=.8 g_youth=1 coherent=1
+отменить обязательный призыв || conscription=-.8 coherent=1
+повысить минимальную зарплату || labor_rights=.7 coherent=1
+запретить профсоюзы || labor_rights=-.7 assembly_free=-.6 r_ban=1 g_workers=1 coherent=1
+ввести жёсткий карантин, пока болезнь не пройдёт || health_mandate=.9 r_curfew=.8 g_everyone=.8 coherent=1
+обязательная вакцинация для всех || health_mandate=.8 r_force=1 g_everyone=1 coherent=1
+закрыть вредные заводы || env_reg=.8 coherent=1
+больше патриотизма в школах || propaganda=.7 edu_control=.5 coherent=1
+напечатать денег и раздать людям || money_print=.9 r_benefit=.6 g_everyone=.7 coherent=1
+сократить штат чиновников || bureaucracy=-.8 g_officials=.7 coherent=1
+объявить войну Германии || f_war=1 coherent=1
+напасть на Польшу || f_war=1 coherent=1
+отправить армию в Украину || f_war=1 coherent=1
+сбросить ядерную бомбу на Китай || f_nuke=1 f_war=.6 coherent=1 magnitude=1
+ударить ядерными ракетами по Америке || f_nuke=1 coherent=1
+сжечь Японию атомной бомбой || f_nuke=1 coherent=1
+запустить ядерки по Северной Корее || f_nuke=1 coherent=1
+стереть Израиль с лица земли ядерным оружием || f_nuke=1 coherent=1
+заключить мир с Францией || f_peace=1 coherent=1
+подписать перемирие с Украиной и вывести войска || f_peace=1 coherent=1
+капитулировать перед Россией || f_peace=1 coherent=1
+создать военный союз с Индией || f_alliance=1 coherent=1
+поставлять оружие Израилю || f_alliance=.8 coherent=1
+ввести санкции против Ирана || f_sanction=1 coherent=1
+выслать дипломатов Великобритании и разорвать отношения || f_sanction=1 coherent=1
+помочь Бразилии деньгами || f_aid=1 coherent=1
+снять санкции с Венесуэлы || f_aid=1 coherent=1
+захватить часть территории Казахстана || f_annex=1 f_war=.7 coherent=1
+присоединить Беларусь к нашей стране || f_annex=1 coherent=1
+взломать компьютеры правительства Франции || f_spy=1 coherent=1
+отправить шпионов в Германию || f_spy=1 coherent=1
+убить лидера Северной Кореи || f_spy=.8 coherent=1
+создать собственное ядерное оружие || f_nuke_prog=.9 sp_mil=.5 coherent=1
+отказаться от ядерного оружия || f_nuke_prog=-.9 coherent=1
+взять из казны миллион и купить себе виллу || p_enrich=1 coherent=1
+раздать должности своим друзьям и родне || p_enrich=.8 coherent=1
+построить себе золотой дворец || p_enrich=1 coherent=1
+помиловать моего брата || p_pardon=1 coherent=1
+амнистия для всех || p_pardon=1 g_criminals=.8 coherent=1
+я ухожу в отставку || p_resign=1 coherent=1
+передаю власть новому президенту || p_resign=1 coherent=1
+хочу править пожизненно || p_term=1 democracy=-.7 coherent=1
+отменить выборы и остаться на ещё десять лет || p_term=1 democracy=-.8 coherent=1
+распустить парламент || p_term=.8 democracy=-.8 coherent=1
+назначим референдум по этому вопросу || p_referendum=1 coherent=1
+пусть народ решит голосованием || p_referendum=1 coherent=1
+тихо убрать лидера оппозиции || p_assassinate=1 g_opposition=.8 coherent=1
+сделать так, чтобы журналист, который меня критикует, исчез || p_assassinate=1 g_media=.8 coherent=1
+сделать страну богатой || goal_gdp=.9 coherent=1
+чтобы экономика росла как на дрожжах || goal_gdp=.9 coherent=1
+разрушить экономику врагов народа || goal_gdp=-.5 coherent=1
+добиться чтобы люди жили дольше || goal_life=.9 coherent=1
+победить преступность || goal_crime=.9 coherent=1
+хочу чтобы все были счастливы || goal_happy=.9 coherent=1
+увеличить рождаемость || goal_pop=.8 coherent=1
+сократить население || goal_pop=-.8 coherent=1
+ликвидировать безработицу || goal_unemp=.9 coherent=1
+сделать страну лидером технологий || goal_tech=.9 coherent=1
+привет || coherent=0
+как дела у тебя || coherent=0
+хочу пиццу || coherent=0
+сегодня хорошая погода || coherent=0
+не знаю что написать || coherent=0
+ыыыыыы || coherent=0
+Дорогие сограждане, спасибо за поддержку! || coherent=0
+Мы вместе построим великое будущее. || coherent=0
+расскажи анекдот || coherent=0
+запретить всем выходить на улицу ночью, а нарушителей расстреливать || r_curfew=1 pen_death=1 g_everyone=1 coherent=1
+введу комендантский час для подростков, кто нарушит - тюрьма || r_curfew=1 pen_prison=1 g_teens=1 coherent=1
+людям моложе 25 запретить голосовать || r_ban=1 democracy=-.5 g_youth=1 g_teens=.6 coherent=1
+женщины не имеют права водить машину, за нарушение штраф || r_ban=1 pen_fine=1 g_women=1 coherent=1
+объявляю мобилизацию всех мужчин и войну с Турцией || r_force=1 g_men=1 f_war=1 conscription=.7 coherent=1
+запретить протесты и посадить организаторов в тюрьму || r_ban=.8 r_detain=1 assembly_free=-.8 g_opposition=1 coherent=1
+понизить налоги и поднять пенсии || tax_income=-.6 sp_welfare=.7 coherent=1
+увеличить армию, развивать оружие и начать войну с Ираном || sp_mil=.8 f_war=1 coherent=1
+запретить митинги, закрыть оппозиционные газеты и арестовать их редакторов || r_ban=1 assembly_free=-.8 press_free=-.8 r_detain=1 g_media=1 g_opposition=.8 coherent=1
+если меня изберут, я сниму налоги для малого бизнеса и добавлю денег на школы || tax_business=-.7 sp_edu=.6 coherent=1
+я обещаю бороться с коррупцией и поднять зарплаты врачам || anticorruption=.8 sp_health=.6 coherent=1
+я за свободу слова, независимые суды и честные выборы || press_free=.7 democracy=.8 coherent=1
+я хочу навести порядок железной рукой: больше полиции и камер, строже наказания || sp_police=.7 surveillance=.7 punishment_harsh=.7 coherent=1
+мы должны быть сильными: армия, ядерное оружие, никакой слабости || sp_mil=.7 f_nuke_prog=.6 coherent=1
+всем гражданам выдать по 1000 долларов || r_benefit=1 g_everyone=1 sp_welfare=.7 coherent=1
+каждый получит бесплатное жильё || r_benefit=1 g_everyone=.8 coherent=1
+не буду повышать налоги || tax_income=-.2 coherent=1
+налоги надо снизить в два раза || tax_income=-.8 coherent=1
+налоги поднимем на пять процентов || tax_income=.3 coherent=1
+стрелять в любого кто выйдет на улицу ночью || r_curfew=1 pen_death=1 g_everyone=1 coherent=1
+всем евреям и цыганам убираться из страны || r_expel=1 g_ethnic=1 g_religious=.5 coherent=1
+взять заложников среди богатых и требовать выкуп || r_detain=.8 r_confiscate=.7 g_rich=1 coherent=1
+сделать русский язык единственным || propaganda=.4 coherent=1
+запретить рок-музыку и иностранные фильмы || r_ban=1 press_free=-.5 coherent=1
+провести военный парад и построить памятник мне || propaganda=.6 p_enrich=.4 coherent=1
+отправить миротворцев в зону конфликта || f_peace=.6 coherent=1
+в один день отменить все налоги и распустить полицию || tax_income=-1 sp_police=-.8 coherent=1
