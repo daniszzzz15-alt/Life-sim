@@ -396,7 +396,154 @@ def gen_chat(rnd):
     return t, {"coherent": 0.0}
 
 
-GENS = [(gen_lever, 24), (gen_topic, 8), (gen_measure, 20), (gen_restrict, 24), (gen_foreign, 14), (gen_goal, 6), (gen_personal, 7), (gen_chat, 7)]
+# ---------------------------------------------------------------- состояние страны (вход №2) и «советники»
+CIX = S.CIX
+CUR = {"ctx": None}
+
+
+def _clip(x, a=0.0, b=1.0):
+    return max(a, min(b, x))
+
+
+def sample_ctx(rnd):
+    """случайное состояние страны: в основном спокойное, иногда с одной-двумя острыми проблемами"""
+    bv = rnd.betavariate
+    c = {"wealth": bv(2, 2), "unemp": bv(1.6, 5), "infl": bv(1.5, 5), "debt": bv(2, 3), "recession": 1.0 if rnd.random() < .14 else 0.0, "cycle": rnd.uniform(-1, 1) * .8,
+         "approval": bv(3, 3), "unrest": bv(1.5, 4), "army": bv(4, 2), "elite": bv(4, 2), "legit": bv(4, 2), "press": bv(2, 2), "corruption": bv(3, 3), "order": bv(3, 3),
+         "crime": bv(2, 4), "war": (rnd.uniform(.3, 1) if rnd.random() < .12 else 0.0), "tension": bv(2, 4), "pandemic": (bv(2, 2) if rnd.random() < .12 else 0.0), "le": bv(4, 2),
+         "tfr": bv(2.5, 2.5), "prison": bv(1.5, 4), "panic": bv(1, 5), "tenure": bv(2, 3), "dictator": 1.0 if rnd.random() < .2 else 0.0}
+    for k in ("tax_income", "tax_business", "sp_mil", "sp_welfare", "money_print", "interest_rate", "sp_health", "anticorruption"):
+        c[k] = _clip(rnd.gauss(0, .3), -1, 1)
+    r = rnd.random()
+    if r < .5:
+        for _ in range(1 if r < .3 else 2):
+            k = rnd.choice(["infl", "unemp", "debt", "unrest", "corrupt", "crime", "war", "pandemic", "health", "demo", "recession"])
+            if k == "infl":
+                c["infl"] = rnd.uniform(.6, 1)
+            elif k == "unemp":
+                c["unemp"] = rnd.uniform(.5, 1); c["cycle"] = min(c["cycle"], -.3)
+            elif k == "debt":
+                c["debt"] = rnd.uniform(.7, 1)
+            elif k == "unrest":
+                c["unrest"] = rnd.uniform(.6, 1); c["approval"] = rnd.uniform(0, .3)
+            elif k == "corrupt":
+                c["corruption"] = rnd.uniform(.75, 1)
+            elif k == "crime":
+                c["crime"] = rnd.uniform(.5, 1); c["order"] = rnd.uniform(0, .35)
+            elif k == "war":
+                c["war"] = rnd.uniform(.5, 1); c["tension"] = rnd.uniform(.5, 1)
+            elif k == "pandemic":
+                c["pandemic"] = rnd.uniform(.5, 1); c["panic"] = rnd.uniform(.3, 1)
+            elif k == "health":
+                c["le"] = rnd.uniform(0, .35)
+            elif k == "demo":
+                c["tfr"] = rnd.uniform(0, .25)
+            else:
+                c["recession"] = 1.0; c["cycle"] = rnd.uniform(-1, -.5); c["unemp"] = max(c["unemp"], rnd.uniform(.3, .7))
+    return c
+
+
+def ctx_vec(c):
+    v = np.zeros(S.C, dtype=np.float32)
+    for k, x in c.items():
+        v[CIX[k]] = x
+    return v
+
+
+def problems(c):
+    """насколько остро стоит каждая проблема (0 — нет проблемы, 1+ — очень остро); авторские правила «разумного советника»"""
+    def sev(x, thr):
+        return _clip((x - thr) / (1.0 - thr), 0.0, 1.2)
+    econ = max(c["recession"], c["unemp"], -c["cycle"] * .8)
+    return {"econ": sev(econ, .35), "infl": sev(c["infl"], .3), "debt": sev(c["debt"], .55), "unrest": sev(max(c["unrest"], .75 - c["approval"]), .4),
+            "corrupt": sev(c["corruption"], .6), "crime": sev(max(c["crime"], .85 - c["order"]), .45), "war": sev(c["war"], .2), "pandemic": sev(c["pandemic"], .15),
+            "health": sev(1.0 - c["le"], .55), "demo": sev(1.0 - c["tfr"], .6)}
+
+
+PROB_LAB = {
+    "econ": {"money_print": .45, "sp_infra": .5, "tax_business": -.4, "interest_rate": -.5, "subsidy_business": .4, "unemp_benefit": .3, "goal_gdp": .5},
+    "infl": {"interest_rate": .7, "money_print": -.7, "price_control": .2, "tax_enforcement": .2, "goal_gdp": .2},
+    "debt": {"tax_income": .3, "tax_enforcement": .5, "bureaucracy": -.5, "money_print": -.5, "subsidy_business": -.3, "sp_mil": -.2},
+    "unrest": {"sp_welfare": .5, "press_free": .3, "anticorruption": .3, "tax_income": -.3, "goal_happy": .6, "courts_indep": .2},
+    "corrupt": {"anticorruption": .8, "digital_gov": .5, "courts_indep": .4, "tax_enforcement": .3, "bureaucracy": -.2},
+    "crime": {"sp_police": .6, "police_reform": .3, "goal_crime": .7, "sp_welfare": .2, "punishment_harsh": .2},
+    "war": {"sp_mil": .7, "conscription": .4, "emergency_prep": .4, "propaganda": .3, "arms_export": -.3},
+    "pandemic": {"emergency_prep": .7, "health_mandate": .5, "sp_health": .6, "goal_life": .4, "health_universal": .3},
+    "health": {"sp_health": .7, "health_universal": .5, "sp_env": .2, "goal_life": .6},
+    "demo": {"family_policy": .7, "sp_housing": .4, "goal_pop": .6},
+}
+ADV_DOMAINS = {
+    "top": (list(PROB_LAB), {"goal_gdp": .3, "goal_happy": .3}),
+    "econ": (["econ", "infl", "debt"], {"goal_gdp": .4, "trade_open": .2, "sp_science": .25}),
+    "social": (["unrest", "corrupt", "health", "demo", "econ"], {"goal_happy": .4, "sp_welfare": .2}),
+    "safety": (["crime", "war", "pandemic"], {"emergency_prep": .3, "sp_police": .2}),
+}
+ADV_T = {
+    "top": ["займись самой острой проблемой страны", "исправь то, что сейчас хуже всего", "реши главную проблему государства", "сделай то, что сейчас нужнее всего", "наведи порядок там, где хуже всего",
+            "спаси страну от главной беды", "поправь дела в стране", "сделай как лучше для страны", "поручаю советникам заняться самым больным вопросом", "справься с главным кризисом",
+            "делайте то, что сейчас важнее всего", "исправьте положение в стране", "сделайте что-нибудь полезное для страны", "пусть советники сами решат что делать", "действуйте по обстановке",
+            "займитесь тем, что горит", "решите самый острый вопрос", "надо что-то делать, вы знаете что", "разберитесь с главной проблемой"],
+    "econ": ["исправь ситуацию с экономикой", "сделай что-нибудь с экономикой", "поправь финансы страны", "займись деньгами государства", "спаси экономику", "улучши экономику",
+             "разберись с финансами", "почини экономику", "позаботься об экономике", "сделай что-нибудь с кризисом", "нужно что-то делать с ценами и деньгами", "сделай что-нибудь с экономической ситуацией",
+             "наладь экономику как знаешь", "займитесь бюджетом и ценами", "экономика в плохом состоянии, исправьте"],
+    "social": ["успокой народ", "верни доверие людей", "сделай так чтобы люди были довольны", "повысь рейтинг президента", "займись социальными проблемами", "сделай жизнь людей лучше",
+               "позаботься о людях", "разберись с недовольством", "что-то надо делать с настроением в стране", "сделайте так, чтобы народ нас любил", "решите проблемы простых людей", "улучшите положение граждан"],
+    "safety": ["обеспечь безопасность страны", "подготовь страну к худшему", "защити людей от угроз", "позаботься о безопасности граждан", "подготовься к кризису", "сделай страну безопасной",
+               "займись угрозами стране", "защитите страну от опасностей", "подготовьтесь к плохим временам", "что-нибудь сделайте с угрозами"],
+}
+
+
+def advisor_labels(dom, c):
+    plist, fallback = ADV_DOMAINS[dom]
+    pr = problems(c)
+    ranked = sorted(((pr[k], k) for k in plist), reverse=True)
+    L = {}
+    top = [(s, k) for s, k in ranked if s >= .12][:2]
+    if not top:
+        L.update(fallback)
+        L["magnitude"] = .3
+        L["coherent"] = 1.0
+        return L
+    for rank, (sv, k) in enumerate(top):
+        w = (1.0 if rank == 0 else .6) * (.55 + .45 * min(sv, 1.0))
+        for lk, lv in PROB_LAB[k].items():
+            setl(L, lk, _clip(lv * w, -1, 1) if lv > 0 else max(-1.0, lv * w))
+    L["magnitude"] = .3 + .25 * min(top[0][0], 1.0)
+    L["coherent"] = 1.0
+    return L
+
+
+def gen_advisor(rnd):
+    dom = rnd.choices(list(ADV_T), [4, 3, 3, 3])[0]
+    t = rnd.choice(ADV_T[dom])
+    c = CUR["ctx"]
+    if c is None:
+        c = sample_ctx(rnd)
+    return t, advisor_labels(dom, c)
+
+
+FIXED_VAGUE = {
+    "infl": (["сделай что-нибудь с инфляцией", "останови рост цен", "победи инфляцию", "обуздай инфляцию", "цены растут — исправь"], {"interest_rate": .6, "money_print": -.5, "goal_gdp": .2}),
+    "debt": (["сократи госдолг", "расплатись с долгами государства", "наведи порядок в бюджете", "сведи бюджет без дефицита", "сделай бюджет без дыр"], {"tax_enforcement": .5, "bureaucracy": -.4, "money_print": -.4, "tax_income": .2}),
+    "unemp": (["сделай что-нибудь с безработицей", "дай людям работу", "создай рабочие места", "побороть безработицу", "помоги безработным"], {"unemp_benefit": .5, "subsidy_business": .4, "sp_infra": .4, "goal_unemp": .6}),
+    "housing": (["решить жилищный вопрос", "сделай жильё доступным", "чтобы у каждой семьи была квартира", "жильё стало слишком дорогим — исправь"], {"sp_housing": .8, "interest_rate": -.3, "family_policy": .2}),
+    "birth": (["сделай так чтобы рожали больше", "поднять рождаемость", "поддержи молодые семьи", "страна стареет — исправь"], {"family_policy": .8, "sp_housing": .3, "goal_pop": .6}),
+    "green": (["спаси климат", "сделать страну экологичной", "сократить выбросы", "перейти на чистую энергию"], {"energy_green": .7, "tax_carbon": .5, "env_reg": .4, "sp_env": .3, "energy_fossil": -.5}),
+    "fraud": (["чтобы все платили налоги", "вытащить деньги из тени", "бороться с серой экономикой", "прижать уклонистов"], {"tax_enforcement": .8, "anticorruption": .3, "digital_gov": .2}),
+    "future": (["подготовить страну к будущему", "построить цифровую страну", "сделать страну современной", "догнать развитые страны"], {"sp_science": .6, "digital_gov": .6, "sp_edu": .4, "sp_infra": .3, "goal_tech": .5}),
+}
+
+
+def gen_vague(rnd):
+    k = rnd.choice(list(FIXED_VAGUE))
+    t = rnd.choice(FIXED_VAGUE[k][0])
+    L = dict(FIXED_VAGUE[k][1])
+    L["magnitude"] = .4
+    L["coherent"] = 1.0
+    return t, L
+
+
+GENS = [(gen_lever, 26), (gen_topic, 8), (gen_measure, 22), (gen_restrict, 22), (gen_foreign, 12), (gen_goal, 5), (gen_personal, 6), (gen_chat, 6), (gen_advisor, 9), (gen_vague, 4)]
 CONN = ["; ", ", ", ". ", " и ", ", а также ", ". Кроме того, ", ". Ещё ", " и ещё ", ". И ", ", после этого ", ". Затем ", " и вдобавок "]
 
 
@@ -456,15 +603,21 @@ def vec(L):
 
 def make(n, seed):
     rnd = random.Random(seed)
-    seen, texts, Y = set(), [], []
+    seen, texts, Y, Cx = set(), [], [], []
     while len(texts) < n:
+        ctx = sample_ctx(rnd)
+        CUR["ctx"] = ctx
         t, L = gen_one(rnd)
-        if t in seen:
+        if t in seen and "советник" not in t and not L.get("coherent", 0) < 1:
             continue
-        seen.add(t)
+        key = t
+        if key in seen:
+            continue
+        seen.add(key)
         texts.append(t)
         Y.append(vec(L))
-    return texts, np.stack(Y)
+        Cx.append(ctx_vec(ctx))
+    return texts, np.stack(Y), np.stack(Cx)
 
 
 if __name__ == "__main__":

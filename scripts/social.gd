@@ -291,6 +291,7 @@ static func fame_gain(g: Sim, v: PackedFloat32Array, mult: float) -> void:
 	if randf() < 0.01 + 0.04 * q:
 		gain *= 4.0 + 25.0 * randf()
 		g.say("Ваш пост/видео ВЗОРВАЛ интернет!", "good")
+		News.emit(g, "viral", {"scope": "national" if gain > 3000.0 else "local", "amount": gain, "success": 0.9, "novelty": 0.6})
 	p.online["followers"] = int(p.online["followers"]) + int(gain)
 	p.online["privacy"] = maxf(0.0, float(p.online["privacy"]) - 1.5 * mult)
 	var fol: int = int(p.online["followers"])
@@ -421,6 +422,7 @@ static func propose(g: Sim, npc: Npc) -> void:
 		p.flags["married"] = true
 		g.say("%s сказал(а) «да»! Вы поженились." % npc.name, "good")
 		p.note("Женился/вышла замуж за %s." % npc.name)
+		News.emit(g, "marriage", {"scope": "national" if float(p.rep["fame"]) > 50.0 else "local", "success": 0.8})
 		p.happy = minf(100.0, p.happy + 10.0)
 	else:
 		npc.aff -= 8.0
@@ -516,6 +518,7 @@ static func _partner(g: Sim) -> void:
 		p.mental = maxf(0.0, p.mental - 6.0)
 		g.say("%s ушёл(а) от вас. Отношения закончились." % pn.name, "bad")
 		p.note("Расставание с %s." % pn.name)
+		News.emit(g, "divorce", {"success": 0.4})
 		return
 	# дети
 	var fa: float = pn.age if not pn.female else float(p.age_years())
@@ -527,6 +530,7 @@ static func _partner(g: Sim) -> void:
 		p.kids += 1
 		g.say("У вас родился ребёнок: %s!" % kid.name, "good")
 		p.note("Родился ребёнок: %s." % kid.name)
+		News.emit(g, "birth", {"success": 0.8})
 		p.happy = minf(100.0, p.happy + 8.0)
 		p.stress += 10.0
 

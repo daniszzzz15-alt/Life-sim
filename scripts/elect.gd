@@ -463,6 +463,7 @@ static func due(g: Sim) -> void:
 					pol["unrest"] = float(pol["unrest"]) + 15.0
 					g.say("Вы остались у власти вопреки конституции. Выборов больше не будет.", "bad")
 					g.w.push("%s: президент остаётся у власти вопреки конституции." % g.cn(), true)
+					News.emit(g, "term_ext", {"scope": "national", "sev": 0.9}, {"nolog": true})
 				else:
 					g.say("Парламент, суды и улица заставили вас уйти.", "bad")
 					Polity.leave_office(g, "вынужденная отставка")]])
@@ -518,6 +519,7 @@ static func _ai_only(g: Sim, news: bool) -> void:
 		for cc in cs:
 			shares += "%s %.0f%%, " % [String(cc["name"]), 100.0 * float(cc["share"])]
 		g.w.push("Выборы президента в стране %s: победил(а) %s (%s). Явка %.0f%%." % [g.cn(), w["name"], w["arch_ru"], 100.0 * float(r["turnout"])], true)
+		News.emit(g, "election", {"who": "third", "scope": "national", "actor": News.actor_from_name(String(w["name"])), "known": true, "turnout": 100.0 * float(r["turnout"]), "a_role": "leader", "a_fame": 60.0}, {"nolog": true})
 		g.say("Выборы президента в вашей стране: победил(а) %s (%s). %s" % [w["name"], w["arch_ru"], shares.trim_suffix(", ")], "world")
 
 
@@ -528,6 +530,8 @@ static func submit(g: Sim, speech_text: String, spend_frac: float = 0.15) -> Dic
 	var p := g.p
 	var pol: Dictionary = g.pol
 	var is_inc: bool = Polity.is_pres(g)
+	if is_inc:
+		Polity.sync_ctx(g)
 	var sp: Dictionary = PresNet.speech(speech_text)
 	var fr: Dictionary = (sp["frame"] as Dictionary).duplicate()
 	var nco: int = int(sp["n"])
@@ -598,10 +602,12 @@ static func _win(g: Sim, was_inc: bool) -> void:
 		pol["unrest"] = maxf(0.0, float(pol["unrest"]) - 5.0)
 		g.say("Вы переизбраны на новый срок!", "good")
 		g.w.push("%s: действующий президент переизбран." % g.cn(), true)
+		News.emit(g, "election", {"scope": "national", "success": 0.9, "turnout": 55.0 + 25.0 * randf()}, {"nolog": true})
 	else:
 		p.office = 5
 		p.note("Избран(а) главой страны.")
 		g.w.push("%s: новым президентом избран(а) %s." % [g.cn(), p.name], true)
+		News.emit(g, "election", {"scope": "national", "success": 0.8, "novelty": 0.6, "turnout": 55.0 + 25.0 * randf()}, {"nolog": true})
 		Polity.take_office(g, "выборы")
 
 
@@ -611,6 +617,7 @@ static func _lose(g: Sim, was_inc: bool, winner: Dictionary) -> void:
 	p.power = maxf(0.0, p.power - 3.0)
 	g.pol["ruler"] = {"name": winner["name"], "arch": winner["arch"], "m": g.months, "gdp": float(g.c["gdp_pc"]), "unemp": float(g.c["unemp"])}
 	g.w.push("Выборы в стране %s: победил(а) %s (%s)." % [g.cn(), winner["name"], winner["arch_ru"]], true)
+	News.emit(g, "election", {"who": "third", "scope": "national", "actor": News.actor_from_name(String(winner["name"])), "known": true, "turnout": 55.0 + 25.0 * randf(), "a_role": "leader", "a_fame": 60.0}, {"nolog": true})
 	if was_inc:
 		g.say("Вы проиграли выборы. Президентом избран(а) %s." % winner["name"], "bad")
 		Polity.leave_office(g, "проиграли выборы")

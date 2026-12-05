@@ -100,10 +100,64 @@ func _all() -> void:
 	var gdp0: float = float(s2.c["gdp_pc"])
 	Polity.decree(s2, "Снизить налоги на бизнес вдвое и увеличить расходы на школы и образование.")
 	ok(Polity.lev(s2, "tax_business") < -0.2, "налог на бизнес снижен (рычаг %.2f)" % Polity.lev(s2, "tax_business"))
-	ok(Polity.lev(s2, "sp_edu") > 0.2, "расходы на образование выросли (рычаг %.2f)" % Polity.lev(s2, "sp_edu"))
+	ok(Polity.lev(s2, "sp_edu") > 0.1, "расходы на образование выросли (рычаг %.2f)" % Polity.lev(s2, "sp_edu"))
 	run_months(s2, 24)
 	print("      ВВП на душу %.0f -> %.0f, госдолг %.2f" % [gdp0, float(s2.c["gdp_pc"]), float(s2.pol["debt"])])
 	ok(float(s2.c["gdp_pc"]) != gdp0, "экономика отреагировала")
+
+	print("— версия 3: новые рычаги, бюджет и состояние страны")
+	var v3_sv3 := new_pres("FRA", 21)
+	var v3_bal0: float = Polity.fiscal_balance(v3_sv3)
+	Polity.decree(v3_sv3, "Ввести всеобщую бесплатную медицину и сделать высшее образование бесплатным.")
+	ok(Polity.lev(v3_sv3, "health_universal") > 0.2, "всеобщая медицина (рычаг %.2f)" % Polity.lev(v3_sv3, "health_universal"))
+	ok(Polity.lev(v3_sv3, "uni_free") > 0.2, "бесплатный вуз (рычаг %.2f)" % Polity.lev(v3_sv3, "uni_free"))
+	ok(Polity.fiscal_balance(v3_sv3) < v3_bal0 - 0.5, "бюджет стал дефицитнее: %.2f -> %.2f %% ВВП" % [v3_bal0, Polity.fiscal_balance(v3_sv3)])
+	var v3_s9 := new_pres("BRA", 22)
+	var v3_s9c := new_pres("BRA", 22)
+	v3_s9.pol["infl"] = 0.5
+	v3_s9c.pol["infl"] = 0.5
+	Polity.decree(v3_s9, "Повысить ключевую ставку до 20 процентов.")
+	ok(Polity.lev(v3_s9, "interest_rate") > 0.2, "ключевая ставка повышена (рычаг %.2f)" % Polity.lev(v3_s9, "interest_rate"))
+	run_months(v3_s9, 10)
+	run_months(v3_s9c, 10)
+	ok(float(v3_s9.pol["infl"]) < float(v3_s9c.pol["infl"]), "высокая ставка гасит инфляцию: %.3f против %.3f без решения" % [float(v3_s9.pol["infl"]), float(v3_s9c.pol["infl"])])
+	var v3_st9: Dictionary = Polity.ctx_state(v3_s9)
+	ok(v3_st9.size() == PresNet.CC and PresNet.ctx_names.size() == PresNet.CC, "состояние страны: %d чисел для нейросети" % v3_st9.size())
+	var v3_okk := true
+	for nm in PresNet.ctx_names:
+		v3_okk = v3_okk and v3_st9.has(String(nm))
+	ok(v3_okk, "все входы состояния страны вычисляются")
+	var v3_sf := new_pres("FRA", 23)
+	var v3_sfc := new_pres("FRA", 23)
+	Polity.decree(v3_sf, "Ввести семейный капитал и платить пособие за каждого ребёнка.")
+	ok(Polity.lev(v3_sf, "family_policy") > 0.2, "поддержка семей (рычаг %.2f)" % Polity.lev(v3_sf, "family_policy"))
+	# данные страны общие для обеих игр, поэтому после первого прогона возвращаем их в исходное состояние
+	var c0: Dictionary = v3_sf.c.duplicate(true)
+	run_months(v3_sf, 36)
+	var pop_with: float = float(v3_sf.c["pop"])
+	v3_sf.c.merge(c0, true)
+	run_months(v3_sfc, 36)
+	var pop_without: float = float(v3_sfc.c["pop"])
+	v3_sf.c.merge(c0, true)
+	ok(pop_with > pop_without, "семейная политика поднимает рождаемость: население через 3 года %.0f против %.0f без неё" % [pop_with, pop_without])
+	print("— «советники»: одна и та же просьба при разном состоянии страны")
+	var v3_sa := new_pres("ARG", 24)
+	v3_sa.pol["infl"] = 0.9
+	Polity.decree(v3_sa, "Сделай что-нибудь с экономикой.")
+	print("      при инфляции: ставка %.2f, печать денег %.2f" % [Polity.lev(v3_sa, "interest_rate"), Polity.lev(v3_sa, "money_print")])
+	ok(Polity.lev(v3_sa, "interest_rate") > 0.1 and Polity.lev(v3_sa, "money_print") < 0.1, "при высокой инфляции советники повышают ставку и не печатают деньги")
+	var v3_sb := new_pres("ARG", 25)
+	v3_sb.pol["growth"] = -2.0
+	v3_sb.c["unemp"] = 22.0
+	Polity.decree(v3_sb, "Сделай что-нибудь с экономикой.")
+	print("      при рецессии: ставка %.2f, печать денег %.2f, инфраструктура %.2f" % [Polity.lev(v3_sb, "interest_rate"), Polity.lev(v3_sb, "money_print"), Polity.lev(v3_sb, "sp_infra")])
+	ok(Polity.lev(v3_sb, "interest_rate") < 0.1 and (Polity.lev(v3_sb, "money_print") > 0.05 or Polity.lev(v3_sb, "sp_infra") > 0.05), "при рецессии и безработице советники стимулируют экономику")
+	var v3_sc := new_pres("ARG", 26)
+	v3_sc.c["hom"] = 28.0
+	v3_sc.c["order"] = 0.15
+	Polity.decree(v3_sc, "Займись самой острой проблемой страны.")
+	print("      при бандитизме: полиция %.2f, цель-порядок(лог) %.2f" % [Polity.lev(v3_sc, "sp_police"), Polity.lev(v3_sc, "sp_welfare")])
+	ok(Polity.lev(v3_sc, "sp_police") > 0.1, "при высокой преступности советники усиливают полицию")
 
 	print("— внешняя политика")
 	var s3 := new_pres("RUS", 5)

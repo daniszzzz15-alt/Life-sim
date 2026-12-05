@@ -22,6 +22,7 @@ var war_start_base := 0.0015
 var disaster_now: Dictionary = {}   # {iso, kind, sev}
 var nuke := false
 var nuke_m := 0
+var evq: Array = []           # структурные события месяца для новостей (scripts/news.gd): {kind, iso, ...}
 var sub_total: Dictionary = {}
 
 
@@ -49,6 +50,16 @@ func push(t: String, imp: bool = false) -> void:
 		news.pop_front()
 
 
+func ev(kind: String, extra: Dictionary = {}) -> void:
+	## записывает структурное событие мира; Sim передаст его в News.month, нейросеть новостей решит, что сообщить
+	var e := {"kind": kind}
+	for k in extra:
+		e[k] = extra[k]
+	evq.append(e)
+	if evq.size() > 60:
+		evq.pop_front()
+
+
 func cn(iso: String) -> String:
 	return String(Data.by_iso[iso]["ru"]) if Data.by_iso.has(iso) else iso
 
@@ -73,10 +84,12 @@ func tick(player_iso: String) -> void:
 		recession -= 1
 		if recession == 0:
 			push("Мировая экономика выходит из рецессии.", true)
+			ev("recovery", {"scope": "world", "affected": 1.0e9, "iso": "USA"})
 	elif cycle < -1.15 and randf() < 0.25:
 		recession = 10 + randi() % 22
 		cycle = -0.6
 		push("Мировой экономический кризис: падают рынки, растёт безработица.", true)
+		ev("recession", {"scope": "world", "affected": 2.0e9, "iso": "USA"})
 	# --- войны
 	_wars_month(player_iso)
 	# --- пандемии
@@ -138,6 +151,7 @@ func _wars_month(player_iso: String) -> void:
 			ended.append(iso)
 	for iso in ended:
 		wars.erase(iso)
+		ev("war_end", {"iso": iso, "scope": "world" if iso in Data.SUPERPOWERS else "national", "affected": 1.0e6})
 		if iso == player_iso:
 			push("Война в вашей стране (%s) закончилась. Подписано перемирие." % cn(iso), true)
 		elif randf() < 0.25:
@@ -155,6 +169,7 @@ func _wars_month(player_iso: String) -> void:
 			p *= 0.15
 		if randf() < p:
 			wars[iso] = 0.3 + randf() * 0.4
+			ev("local_conflict", {"iso": iso, "tiso": iso, "scope": "national", "deaths": pow(10.0, 1.0 + 3.0 * randf()), "affected": 1.0e5 + 2.0e6 * randf(), "sev": 0.6})
 			if iso == player_iso:
 				push("В вашей стране началась война (%s)!" % cn(iso), true)
 			else:
@@ -168,6 +183,7 @@ func _wars_month(player_iso: String) -> void:
 		if ww_months == 0:
 			tension = 0.1
 			push("Мировая война окончена. Мир подсчитывает потери.", true)
+			ev("ww_end", {"scope": "world", "iso": "USA", "deaths": 3.0e7 + 4.0e7 * randf(), "affected": 2.0e9})
 			for c in Data.countries:
 				c["gdp_pc"] = float(c["gdp_pc"]) * 0.8
 				Data.derive(c)
@@ -175,19 +191,23 @@ func _wars_month(player_iso: String) -> void:
 		tension = 0.5 + 0.4 * randf()
 		if randf() < 0.3:
 			push("Дипломатический кризис между великими державами перерос в открытую войну.", true)
+			ev("dip_crisis", {"scope": "world", "iso": "USA", "sev": 0.9})
 			start_world_war()
 		else:
 			push("Дипломатический кризис между великими державами: войну удалось предотвратить.", true)
+			ev("dip_crisis", {"scope": "world", "iso": "USA", "sev": 0.5})
 
 
 func start_world_war() -> void:
 	ww_months = 30 + randi() % 48
 	ww_count += 1
 	push("НАЧАЛАСЬ МИРОВАЯ ВОЙНА: крупнейшие державы вступили в открытый конфликт.", true)
+	ev("ww_start", {"scope": "world", "iso": "USA", "deaths": 1.0e6, "affected": 3.0e9, "sev": 1.0})
 	if randf() < 0.08:
 		nuke = true
 		nuke_m = ww_months + 24
 		push("Применено ядерное оружие. Мир погружается в хаос.", true)
+		ev("nuke_strike", {"scope": "world", "iso": "RUS", "tiso": "USA", "deaths": 2.0e5 + 3.0e6 * randf(), "affected": 5.0e7, "sev": 1.0})
 
 
 # ------------------------------------------------------------ пандемии
@@ -208,6 +228,7 @@ func _new_pandemic(player_iso: String) -> void:
 	pandemics.append(pa)
 	if String(src["iso"]) == player_iso:
 		push("В вашей стране зафиксирована вспышка неизвестного вируса.", true)
+	ev("pandemic_start", {"iso": String(src["iso"]), "scope": "world" if randf() < 0.3 else "national", "affected": 1.0e4})
 
 
 func active_pandemics() -> Array:
@@ -290,6 +311,7 @@ func _pandemic_step(pa: Dictionary, player_iso: String) -> void:
 	if not bool(pa["declared"]) and n_inf >= 6:
 		pa["declared"] = true
 		push("ВОЗ объявила ПАНДЕМИЮ: %s. Страны закрывают границы." % pa["name"], true)
+		ev("pandemic_declared", {"iso": String(pa["origin"]), "scope": "world", "deaths": maxf(float(pa["deaths"]), 100.0), "affected": maxf(float(pa["cases"]), 1.0e5), "sev": 0.8})
 	# вакцина: исследования ускоряются, когда мир напуган
 	if not bool(pa["ready"]):
 		var rate: float = 0.010 + 0.05 * aware + 0.04 * float(pa["boost"])
@@ -301,11 +323,13 @@ func _pandemic_step(pa: Dictionary, player_iso: String) -> void:
 			pa["ready"] = true
 			pa["ready_y"] = year
 			push("Вакцина от «%s» одобрена. Начинается массовая вакцинация." % pa["name"], true)
+			ev("vaccine", {"iso": String(pa["origin"]), "scope": "world", "affected": 5.0e8, "sev": 0.7, "success": 0.9})
 	# конец
 	if n_inf == 0:
 		pa["ended"] = true
 		pa["eradicated"] = bool(pa["ready"])
 		push("«%s» побеждён: новых случаев больше нет. Всего погибло ~%s." % [pa["name"], U.big(float(pa["deaths"]))], true)
+		ev("pandemic_over", {"iso": String(pa["origin"]), "scope": "world", "deaths": float(pa["deaths"]), "affected": float(pa["cases"]), "success": 0.9})
 	elif year - int(pa["born_y"]) >= 10:
 		pa["ended"] = true
 		push("«%s» стал эндемичным, как сезонный грипп." % pa["name"])
@@ -326,6 +350,7 @@ func _disasters(player_iso: String) -> void:
 	var sev: float = clampf(exp(-1.2 + 0.9 * U.gauss()), 0.05, 1.5)
 	var iso := String(c["iso"])
 	disaster_now = {"iso": iso, "kind": k, "sev": sev}
+	ev("disaster", {"iso": iso, "scope": "world" if sev > 1.0 else "national", "deaths": pow(10.0, 1.0 + 3.0 * sev), "affected": pow(10.0, 3.5 + 2.5 * sev), "sev": clampf(sev, 0.0, 1.0)})
 	if iso == player_iso:
 		push("%s в вашей стране (%s)!" % [k.capitalize(), cn(iso)], true)
 	elif sev > 0.8:

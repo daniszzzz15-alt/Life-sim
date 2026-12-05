@@ -328,7 +328,7 @@ static func _pandemic(g: Sim, age: float, ay: int) -> void:
 static func treat_cost(g: Sim, cd: Dictionary) -> float:
 	var d: Dictionary = Actions.cond(String(cd["id"]))
 	var hacc: float = float(g.c["health_acc"])
-	return g.unit() * (0.35 + float(cd["sev"]) / 30.0) * (0.5 + 0.7 * hacc)
+	return g.unit() * (0.35 + float(cd["sev"]) / 30.0) * (0.5 + 0.7 * hacc) * (0.3 if Deeds.insured(g) else 1.0)
 
 
 static func treat(g: Sim, idx: int) -> String:

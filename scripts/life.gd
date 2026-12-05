@@ -244,6 +244,8 @@ static func _money(g: Sim) -> void:
 		exp_ += u * 0.2 * minf(float(p.kids), 3.0)
 		if ay >= 65:
 			exp_ *= 0.9
+		if String(p.flags.get("home", "")) == "own":
+			exp_ *= 0.88
 		if p.money >= exp_:
 			p.money -= exp_
 		else:
@@ -259,8 +261,7 @@ static func _money(g: Sim) -> void:
 			p.stress += 4.0
 	# долги и инвестиции
 	if p.debt > 0.0:
-		if p.debt < u * 30.0:
-			p.debt *= 1.007
+		p.debt *= 1.0 + float(p.flags.get("debt_rate", 0.007))
 		if p.money > u * 2.0:
 			var rp: float = minf(p.debt, (p.money - u * 2.0) * 0.5)
 			p.money -= rp

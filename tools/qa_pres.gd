@@ -24,7 +24,7 @@ func _initialize() -> void:
 	# 1. паритет с Python на контрольных фразах
 	var worst := 0.0
 	for t in PresNet.tests:
-		var out: PackedFloat32Array = PresNet.forward(String(t["text"]))
+		var out: PackedFloat32Array = PresNet.forward(String(t["text"]), PackedFloat32Array(t.get("ctx", [])))
 		var mx := 0.0
 		for i in PresNet.N:
 			mx = maxf(mx, absf(out[i] - float(t["out"][i])))
@@ -58,6 +58,30 @@ func _initialize() -> void:
 	ok(int(p4["age_min"]) == 18 and int(p4["age_max"]) == 25, "диапазон возраста %d-%d" % [int(p4["age_min"]), int(p4["age_max"])])
 	var p5: Dictionary = PresNet.parse_numbers("объявить войну всем странам")
 	ok(bool(p5["all_countries"]), "«всем странам» распознано")
+	# 4б. версия 3: новые рычаги и состояние страны
+	PresNet.set_ctx(PackedFloat32Array())
+	var nl: Array = [["поднять НДС до 25 процентов", "tax_consumption", 1], ["ввести всеобщую бесплатную медицину", "health_universal", 1], ["повысить пенсионный возраст", "pension_age", 1],
+		["центробанк должен снизить ключевую ставку", "interest_rate", -1], ["построить миллион квартир и сделать ипотеку доступной", "sp_housing", 1], ["заморозить цены на хлеб и молоко", "price_control", 1],
+		["перейти на солнечную и ветровую энергию", "energy_green", 1], ["сделать суды независимыми от власти", "courts_indep", 1]]
+	for q in nl:
+		var fq: Dictionary = PresNet.frame(String(q[0]))
+		ok(float(fq[String(q[1])]) * float(q[2]) > 0.2, "новый рычаг %s: «%s» -> %.2f" % [String(q[1]), String(q[0]), float(fq[String(q[1])])])
+	var calm := {"unemp": 0.12, "infl": 0.12, "debt": 0.3, "recession": 0.0, "cycle": 0.1, "approval": 0.55, "unrest": 0.15, "corruption": 0.4, "order": 0.55, "crime": 0.2, "war": 0.0, "pandemic": 0.0, "le": 0.65, "tfr": 0.55, "dictator": 0.0, "tax_income": 0.0, "money_print": 0.0, "interest_rate": 0.0}
+	var cx_inf: PackedFloat32Array = PresNet.ctx_mid.duplicate()
+	for k in calm:
+		cx_inf[PresNet.ctx_names.find(k)] = float(calm[k])
+	var cx_rec: PackedFloat32Array = cx_inf.duplicate()
+	cx_inf[PresNet.ctx_names.find("infl")] = 0.9
+	cx_rec[PresNet.ctx_names.find("recession")] = 1.0
+	cx_rec[PresNet.ctx_names.find("unemp")] = 0.8
+	cx_rec[PresNet.ctx_names.find("cycle")] = -0.8
+	PresNet.set_ctx(cx_inf)
+	var fi: Dictionary = PresNet.frame("сделай что-нибудь с экономикой")
+	PresNet.set_ctx(cx_rec)
+	var fr2: Dictionary = PresNet.frame("сделай что-нибудь с экономикой")
+	PresNet.set_ctx(PackedFloat32Array())
+	print("  одна просьба «сделай что-нибудь с экономикой»: при инфляции ставка %.2f, при рецессии ставка %.2f" % [float(fi["interest_rate"]), float(fr2["interest_rate"])])
+	ok(float(fi["interest_rate"]) > float(fr2["interest_rate"]) + 0.2, "ответ зависит от состояния страны (ставка при инфляции выше, чем при рецессии)")
 	# 5. болтовня не считается указом
 	var f3: Dictionary = PresNet.frame("привет, как дела")
 	ok(float(f3["coherent"]) < 0.4, "болтовня: осмысленность %.2f" % float(f3["coherent"]))

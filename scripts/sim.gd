@@ -15,6 +15,8 @@ var last_month_gain := 0.0
 var seen_news := 0
 var last_caught := false
 var pol: Dictionary = {}      # состояние власти и страны игрока (scripts/polity.gd); только простые типы
+var feed: Array = []          # лента новостей (scripts/news.gd): заметки {t, lead, adv, outlet, cov, imp, me, …}
+var news_state: Dictionary = {}   # паника, подражатели, розыск, «прожектор» богатства, продолжения
 
 
 func say(t: String, k: String = "info") -> void:
@@ -55,6 +57,8 @@ func new_life(force_iso: String = "") -> void:
 	log.clear()
 	decisions.clear()
 	pol = Polity.blank()
+	feed = []
+	news_state = {}
 	over = false
 	months = 0
 	c = Data.by_iso[force_iso] if force_iso != "" else Data.pick_birth_country()
@@ -203,6 +207,8 @@ func tick_month() -> void:
 	if over:
 		return
 	Events.month(self)
+	Deeds.month(self)
+	News.month(self)
 	_drift()
 	last_month_gain = p.money - old_money
 	p.stats["max_money"] = maxf(float(p.stats["max_money"]), p.money + p.invested)
@@ -247,6 +253,7 @@ func die(cause: String) -> void:
 	decisions.clear()
 	p.note("Умер(ла): %s." % cause)
 	say("Вы умерли. Причина: %s." % cause, "bad")
+	p.flags["obit"] = News.obituary(self)
 
 
 func mood_word(x: float) -> String:

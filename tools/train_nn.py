@@ -15,7 +15,7 @@
 Запуск:   python3 tools/train_nn.py            # финальное обучение на всём каталоге + экспорт
           python3 tools/train_nn.py --eval     # честная проверка: часть действий скрыта от обучения целиком
 """
-import argparse, json, math, os, random, re, struct, sys, time
+import argparse, glob, json, math, os, random, re, struct, sys, time
 import numpy as np
 import scipy.sparse as sp
 
@@ -324,12 +324,27 @@ def build_catalog():
     lex += load_lexicon(os.path.join(HERE, "verbs.txt"), "Глаголы")
     gram = load_grammar(os.path.join(HERE, "grammar.txt"))
     trip = load_travel()
-    cat = base + lex + gram + trip
+    v3 = []
+    for fn in sorted(glob.glob(os.path.join(HERE, "lexicon_v3*.txt"))):
+        v3 += load_lexicon(fn, "Прочее")
+    cat = base + lex + gram + trip + v3      # позднее определение главнее: v3 — самое точное (с обработчиками id=…)
     for c in cat:
         c["vec"] = to_vec(c["spec"])
+    # одна и та же формулировка не должна жить в двух действиях: оставляем в последнем (иначе игра может найти старое, без обработчика)
+    owner = {}
+    for i, c in enumerate(cat):
+        for f in c["forms"]:
+            owner[norm(f)] = i
+    out = []
+    for i, c in enumerate(cat):
+        forms = [f for f in c["forms"] if owner[norm(f)] == i]
+        if forms:
+            c = dict(c)
+            c["forms"] = forms
+            out.append(c)
     # убираем дубли по первой форме (позднее определение главнее)
     seen = {}
-    for c in cat:
+    for c in out:
         seen[norm(c["forms"][0])] = c
     return list(seen.values())
 

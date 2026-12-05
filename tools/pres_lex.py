@@ -346,3 +346,11 @@ MEASURES += ["отнять у парламента власть || democracy=-.8
              "дать свободу прессе || press_free=.8", "дать свободу слову и собраниям || press_free=.7 assembly_free=.7", "я за честные выборы и независимые суды || democracy=.8", "навести порядок железной рукой || sp_police=.7 repression=.5 punishment_harsh=.6 surveillance=.4 magnitude=.7",
              "камеры на каждом углу || surveillance=.8 g_everyone=.6", "следить за всеми || surveillance=.9 g_everyone=.8", "призвать в армию всех молодых || conscription=.8 r_force=.8 g_youth=1 g_men=.4", "обязательная вакцинация для всех || health_mandate=.8 r_force=1 g_everyone=1",
              "усилить репрессии против несогласных || repression=.9 g_opposition=1 r_detain=.4", "прекратить преследование оппозиции || repression=-.8 g_opposition=.8"]
+
+
+# ---------- версия 3: 33 новых рычага (tools/pres_lex2.py)
+import pres_lex2 as _L2
+for _k, _v in _L2.OBJ_EXT.items():
+    OBJ[_k] = list(_v)
+MEASURES += _L2.MEASURES_EXT
+TOPICS.update(_L2.TOPICS_EXT)

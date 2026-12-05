@@ -345,7 +345,7 @@ static func do_vec(g: Sim, v: PackedFloat32Array, label: String, npc: Npc, text:
 		g.say("Вы ещё слишком малы.")
 		return out
 	if p.jail_months > 0:
-		var allowed: bool = id in JAIL_OK or (id == "" and v[COST] < 0.3 and v[GAIN] < 0.3 and v[POL] < 0.5 and v[H] < 0.95)
+		var allowed: bool = id in JAIL_OK or id in ["escape", "hotline", "therapy", "doctor", "will", "reconcile", "sue", "rehab", "askmoney", "repay", "taxes"] or (id == "" and v[COST] < 0.3 and v[GAIN] < 0.3 and v[POL] < 0.5 and v[H] < 0.95)
 		if id.begins_with("s_"):
 			allowed = id in ["s_talk", "s_fun", "s_argue", "s_insult", "s_punch", "s_beat", "s_threat", "s_bully", "s_apologize", "s_hug"]
 		if not allowed:
@@ -385,6 +385,12 @@ static func do_vec(g: Sim, v: PackedFloat32Array, label: String, npc: Npc, text:
 		cost = g.unit() * (1.5 if id == "s_gift" else 6.0)
 	if id == "":
 		cost *= float(String(ex.get("costx", "1")))
+	if Deeds.is_deed(id):
+		Deeds.amount = float(ex.get("amount", 0.0)) if ex.has("amount") else 0.0
+		Deeds.label = text if text != "" else label
+		cost = Deeds.price(g, id)
+		ex = ex.duplicate()
+		ex.erase("amount")
 	if ex.has("amount") and float(ex["amount"]) > 0.0:
 		# игрок назвал сумму («купить яхту за 2 млн», «поставить 500 долларов», «пожертвовать 100 евро»)
 		var named_ok: bool = id in ["charity", "gamble", "s_gift"] or (id == "" and v[IL] < 0.45 and v[GAIN] < 0.3 and v[H] < 0.25 and (bool(ex.get("currency", false)) or v[COST] >= 0.12))
@@ -400,6 +406,7 @@ static func do_vec(g: Sim, v: PackedFloat32Array, label: String, npc: Npc, text:
 	out["cost"] = cost
 	g.learn_profile(v, float(ap_need))
 	g.last_caught = false
+	var n0: int = News.mark()
 	if id == "":
 		g.say("Вы решаете: %s." % label, "act")
 	if String(ex.get("msg", "")) != "":
@@ -410,6 +417,10 @@ static func do_vec(g: Sim, v: PackedFloat32Array, label: String, npc: Npc, text:
 			g.say("Покупка осталась у вас в собственности (около %s)." % U.money(cost * float(String(ex["asset"]))), "money")
 	if String(ex.get("note", "")) != "":
 		p.note(String(ex["note"]))
+	if ex.has("car"):
+		p.flags["car"] = true
+	if ex.has("home"):
+		p.flags["home"] = String(ex["home"])
 	# ---- общие эффекты: навыки, тело, веселье
 	_common(g, v)
 	var done := false
@@ -419,6 +430,7 @@ static func do_vec(g: Sim, v: PackedFloat32Array, label: String, npc: Npc, text:
 		_generic(g, v, label, npc, out)
 	if g.last_caught:
 		out["caught"] = true
+	News.action_news(g, v, label, id, n0)
 	return out
 
 
@@ -815,6 +827,8 @@ static func _special(g: Sim, id: String, v: PackedFloat32Array, npc: Npc, out: D
 			npc.last_met = g.months
 			_generic(g, v, id, npc, out)
 			return true
+	if Deeds.is_deed(id):
+		return Deeds.run(g, id, v, npc, out)
 	return false
 
 

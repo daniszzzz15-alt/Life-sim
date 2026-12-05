@@ -8,7 +8,7 @@ const ACC := Color("4cc3a0")
 const TXT := Color("dfe6f2")
 const DIM := Color("8a96ad")
 const KIND_COL := {"info": "#c9d3e6", "good": "#6fe0a4", "bad": "#ff7b7b", "crime": "#ffa24d", "money": "#f2d466",
-	"world": "#6cc8ff", "nn": "#c39bff", "act": "#9fb8ff", "birthday": "#ffe27a"}
+	"world": "#6cc8ff", "nn": "#c39bff", "act": "#9fb8ff", "birthday": "#ffe27a", "news": "#ffd27a"}
 
 var g: Sim
 var log_idx := 0
@@ -35,6 +35,7 @@ var country_pick: OptionButton
 var countries_sorted: Array = []
 var sel_npc := -1
 var emi_pick: OptionButton
+var news_mine := false
 var people_list: ItemList
 var people_act: VBoxContainer
 var end_shown := false
@@ -262,7 +263,7 @@ func _build_ui() -> void:
 	tabs.custom_minimum_size = Vector2(540, 0)
 	tabs.tab_changed.connect(func(_i: int): _refresh_tab())
 	body.add_child(tabs)
-	for nm in ["Действия", "Люди", "Тело", "Работа", "Дело", "Мир", "Власть", "Я"]:
+	for nm in ["Действия", "Люди", "Тело", "Работа", "Дело", "Мир", "Новости", "Власть", "Я"]:
 		var sc := ScrollContainer.new()
 		sc.name = nm
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -583,7 +584,7 @@ func _submit(t: String) -> void:
 		return
 	input.text = ""
 	_hide_sugs()
-	if Polity.is_pres(g) and Polity.looks_political(t):
+	if Polity.is_pres(g) and Polity.looks_political(t, g):
 		_decree(t)
 		return
 	Acts.submit(g, t)
@@ -736,6 +737,8 @@ func _refresh_tab() -> void:
 			_tab_biz()
 		"Мир":
 			_tab_world()
+		"Новости":
+			_tab_news()
 		"Власть":
 			_tab_power()
 		"Я":
@@ -968,6 +971,74 @@ func _tab_biz() -> void:
 		box.add_child(_btn("Баллотироваться: %s (%s, 2 ОД)" % [Econ.OFFICES[lvl], U.money(cost)], func():
 			g.say(Econ.run_office(g), "info")
 			_refresh(), p.age_years() < 21))
+
+
+func _news_card(box: VBoxContainer, st: Dictionary) -> void:
+	var cov := int(st["cov"])
+	var mine := bool(st["me"])
+	var card := PanelContainer.new()
+	var sb := _flat(Color("2a2438") if mine else PANEL2, 8)
+	if cov >= 4:
+		sb.border_color = Color("ff6b6b")
+		sb.border_width_left = 4
+	elif mine:
+		sb.border_color = Color("ffd27a")
+		sb.border_width_left = 3
+	card.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	card.add_child(vb)
+	var mon := ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+	var head := "%s · %s %d" % [String(st["tag"]), mon[clampi(int(st["m"]) - 1, 0, 11)], int(st["y"])]
+	if cov >= 4:
+		head = "СРОЧНО · " + head
+	if mine:
+		head += " · о вас"
+	if st.has("follow"):
+		head += " · продолжение"
+	vb.add_child(_lab(head, 11, Color("ffd27a") if mine else DIM))
+	vb.add_child(_lab(String(st["t"]), 15 if cov >= 3 else 14, Color("ffffff") if cov >= 3 else TXT))
+	if String(st["lead"]) != "":
+		vb.add_child(_lab(String(st["lead"]), 12, Color("b8c3d8")))
+	for a in st["adv"]:
+		vb.add_child(_lab("• " + String(a), 12, Color("9fd2ff")))
+	vb.add_child(_lab(String(st["oname"]), 10, DIM))
+	box.add_child(card)
+
+
+func _tab_news() -> void:
+	var box: VBoxContainer = tab_box["Новости"]
+	_clear(box)
+	var ns := News.state(g)
+	box.add_child(_lab("Редакции решают нейросетью (обучена на Python): что показать, как подать, как назвать героя, что посоветовать жителям. О том, что вы делаете, тоже могут рассказать.", 12, DIM))
+	var env: PackedStringArray = PackedStringArray()
+	if float(ns["panic"]) > 0.12:
+		env.append("Тревога в обществе: %d%%" % int(float(ns["panic"]) * 100.0))
+	if int(ns["manhunt_m"]) > 0:
+		env.append("Идёт усиленный розыск (ещё ~%d мес.)" % int(ns["manhunt_m"]))
+	if float(ns["copycat"]) > 0.12:
+		env.append("Подражатели: уличной преступности больше")
+	if int(ns["spot_m"]) > 0:
+		env.append("Вы в центре внимания из-за состояния (ещё ~%d мес.)" % int(ns["spot_m"]))
+	if not env.is_empty():
+		box.add_child(_lab("\n".join(env), 13, Color("ffa24d")))
+	var row := HBoxContainer.new()
+	var b1 := _btn("Все новости", func():
+		news_mine = false
+		_refresh_tab())
+	var b2 := _btn("Только о вас", func():
+		news_mine = true
+		_refresh_tab())
+	b1.disabled = not news_mine
+	b2.disabled = news_mine
+	row.add_child(b1)
+	row.add_child(b2)
+	box.add_child(row)
+	var items: Array = News.recent(g, 24, news_mine)
+	if items.is_empty():
+		box.add_child(_lab("Пока новостей нет. Любое заметное событие — в стране, в мире или с вами — появится здесь.", 13, DIM))
+	for st in items:
+		_news_card(box, st)
 
 
 func _tab_world() -> void:
@@ -1441,6 +1512,8 @@ func _qa_run() -> void:
 			_refresh()
 			await _qa_wait(0.05)
 		_refresh()
+	elif qa_mode == "news":
+		await _qa_news()
 	elif qa_mode == "pres":
 		await _qa_pres()
 	elif qa_mode == "elect":
@@ -1474,8 +1547,30 @@ func _qa_run() -> void:
 		await _qa_wait(2.0)
 		tabs.current_tab = 5
 		await _qa_wait(2.0)
-		tabs.current_tab = 6
+		_qa_power_tab()
 		await _qa_wait(2.0)
+
+
+func _qa_news() -> void:
+	## автопрогон: взрослый, три убийства, бегство, миллиарды — и вкладка «Новости»
+	await _qa_adult("RUS", 33)
+	g.p.skills["crime"] = 40.0
+	g.p.g_aggr = 85.0
+	for i in 3:
+		g.p.ap = 6
+		_submit("убить прохожего ножом на тёмной улице")
+		_qa_decide()
+		for m in 2:
+			_advance(1)
+			_qa_decide()
+	g.p.money = 4.0e11
+	_advance(1)
+	_qa_decide()
+	for i in tabs.get_child_count():
+		if tabs.get_child(i).name == "Новости":
+			tabs.current_tab = i
+	_refresh()
+	await _qa_wait(2.0)
 
 
 func _qa_power_tab() -> void:
@@ -1645,7 +1740,7 @@ func _qa_text() -> void:
 	ideas.visible = false
 	input.text = ""
 	_hide_sugs()
-	tabs.current_tab = 6
+	_qa_power_tab()
 	_refresh()
 	await _qa_wait(1.0)
 
@@ -1865,7 +1960,7 @@ func _qa_demo2() -> void:
 	tabs.current_tab = 2
 	_refresh()
 	await _qa_wait(2.0)
-	tabs.current_tab = 6
+	_qa_power_tab()
 	_refresh()
 	await _qa_wait(2.0)
 	g.die("несчастный случай")

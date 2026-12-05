@@ -298,6 +298,9 @@ static func _release(g: Sim, pr: Dictionary) -> void:
 	pr["result"] = "%s, выручка %s" % [verdict, U.money(sales)]
 	g.say("Проект «%s» вышел: %s (выручка %s)." % [String(pr["name"]), verdict, U.money(sales)], "good" if sales > g.unit() * 8.0 else "info")
 	p.note("Проект «%s» %s." % [String(pr["name"]), verdict])
+	var nk: String = String({"game": "game", "app": "app", "book": "book", "film": "film", "album": "album", "research": "discovery", "invention": "invention"}.get(String(pr["kind"]), ""))
+	if nk != "":
+		News.emit(g, nk, {"amount": sales, "success": clampf(0.15 + 0.5 * sales / maxf(g.unit() * 40.0, 1.0), 0.05, 0.98), "scope": "national" if sales > g.unit() * 40.0 else "local", "novelty": 0.4})
 	if sales > g.unit() * 40.0:
 		p.rep["fame"] = minf(100.0, float(p.rep["fame"]) + 15.0)
 		p.online["followers"] = int(p.online["followers"]) + int(sales / maxf(g.unit() * 0.05, 1.0))

@@ -117,10 +117,11 @@ static func _life(g: Sim, ay: int) -> void:
 				f.aff -= 8.0
 				g.say("Друг расстроился отказом.", "info")]])
 	# уличная преступность: вы — жертва
-	if ay >= 8 and randf() < (float(g.c["hom"]) / 8.0 + 2.0) / 1000.0 * (1.35 - float(g.c["order"])) * (1.0 - float(p.rep["fear"]) / 150.0):
+	if ay >= 8 and randf() < (float(g.c["hom"]) / 8.0 + 2.0) / 1000.0 * (1.35 - float(g.c["order"])) * (1.0 - float(p.rep["fear"]) / 150.0) * News.street_factor(g):
 		var lost: float = minf(p.money, u * (0.2 + randf()))
 		p.money -= lost
 		g.say("Вас ограбили на улице (потеряли %s)." % U.money(lost), "bad")
+		News.emit(g, "robbery", {"who": "victim", "stage": "committed", "known": false, "loot": lost, "amount": lost, "victims": 1, "sev": 0.4, "victim": {"female": p.female, "age": ay, "role": ""}})
 		p.stress += 18.0
 		if randf() < 0.3:
 			Health.injure(g, U.pick(["bruise", "fracture", "stab"]), 15.0 + 30.0 * randf(), "При ограблении вам нанесли травму.")

@@ -1,7 +1,7 @@
 class_name PresNet
-## Президентская нейросеть: текст указа/закона/речи -> кадр из 87 чисел (tools/pres_spec.py).
+## Президентская нейросеть: текст указа/закона/речи + состояние страны (32 числа) -> кадр из 120 чисел (tools/pres_spec.py).
 ## Обучена заранее на Python (tools/train_pres.py), здесь только готовые веса data/pres_weights.bin: никакого обучения при запуске.
-## Текст -> слова -> числа в «корзины» n0..n9, страны в «ccc» -> хэш-признаки + плотные числа Navec -> 512 -> 256 -> 87.
+## Текст -> слова -> числа в «корзины» n0..n9, страны в «ccc» -> хэш-признаки + плотные числа Navec + состояние страны -> 512 -> 256 -> 120.
 ## ВАЖНО: разбор текста — точная копия tools/pres_text.py (паритет проверяет tools/qa_pres.gd).
 
 const LABELS := {
@@ -12,6 +12,13 @@ const LABELS := {
 	"religion_state": "роль религии", "social_lib": "либеральные нравы", "anticorruption": "борьба с коррупцией", "conscription": "призыв", "labor_rights": "права работников",
 	"health_mandate": "карантин и прививки", "env_reg": "экологические нормы", "propaganda": "пропаганда", "money_print": "печатание денег", "bureaucracy": "госаппарат",
 	"edu_control": "контроль над школами",
+	"tax_consumption": "НДС и акцизы", "tax_property": "налог на недвижимость и богатство", "tax_carbon": "углеродный налог", "interest_rate": "ключевая ставка",
+	"price_control": "контроль цен", "capital_control": "контроль капитала", "subsidy_business": "субсидии бизнесу", "sp_agri": "сельское хозяйство", "sp_science": "наука и ИИ",
+	"sp_housing": "жильё", "sp_transport": "транспорт", "sp_culture": "культура и спорт", "energy_green": "зелёная энергетика", "energy_fossil": "нефть, газ и уголь",
+	"pension_age": "пенсионный возраст", "school_years": "длина школы", "uni_free": "бесплатный вуз", "health_universal": "всеобщая медицина", "family_policy": "поддержка семей",
+	"work_week": "короткая рабочая неделя", "unemp_benefit": "пособие по безработице", "data_privacy": "защита данных", "ai_reg": "регулирование ИИ", "sin_tax": "налоги на вредное",
+	"citizenship": "лёгкость гражданства", "decentralize": "права регионов", "courts_indep": "независимость судов", "term_limits": "ограничение сроков", "police_reform": "реформа полиции",
+	"arms_export": "торговля оружием", "tax_enforcement": "сбор налогов", "digital_gov": "цифровое государство", "emergency_prep": "готовность к катастрофам",
 	"r_curfew": "комендантский час / запрет выходить", "r_ban": "запрет", "r_force": "принуждение", "r_confiscate": "изъятие имущества", "r_expel": "депортация",
 	"r_detain": "аресты", "r_kill": "расстрелы / убийства", "r_benefit": "льготы и деньги",
 	"pen_fine": "штраф", "pen_prison": "тюрьма", "pen_corporal": "телесные наказания", "pen_death": "расстрел нарушителей",
@@ -41,7 +48,8 @@ static var D := 4096
 static var H1 := 512
 static var H2 := 256
 static var DD := 128
-static var N := 87
+static var N := 120
+static var CC := 32
 static var MOD := 1000003
 static var STEM := 5
 static var NAMES := PackedStringArray()
@@ -49,6 +57,11 @@ static var SG := PackedByteArray()                 # 1 = знаковое (tanh)
 static var IX: Dictionary = {}
 static var W1 := PackedFloat32Array()
 static var Wd := PackedFloat32Array()
+static var Wc := PackedFloat32Array()
+static var Wc2 := PackedFloat32Array()
+static var ctx_names: Array = []
+static var ctx_mid := PackedFloat32Array()      # «типичное» состояние страны (среднее обучающих примеров)
+static var ctx_now := PackedFloat32Array()      # текущее состояние страны (ставит Polity.sync_ctx)
 static var B1 := PackedFloat32Array()
 static var W2 := PackedFloat32Array()
 static var B2 := PackedFloat32Array()
@@ -71,7 +84,7 @@ static func load_weights() -> void:
 		return
 	TinyNet.load_weights()
 	var meta: Dictionary = TinyNet._json("res://data/pres_meta.json")
-	D = int(meta["D"]); H1 = int(meta["H1"]); H2 = int(meta["H2"]); DD = int(meta["DD"]); N = int(meta["N"]); MOD = int(meta["MOD"]); STEM = int(meta["STEM"])
+	D = int(meta["D"]); H1 = int(meta["H1"]); H2 = int(meta["H2"]); DD = int(meta["DD"]); N = int(meta["N"]); CC = int(meta.get("C", 0)); MOD = int(meta["MOD"]); STEM = int(meta["STEM"])
 	NAMES = PackedStringArray(meta["names"])
 	SG.resize(N)
 	for i in N:
@@ -83,13 +96,21 @@ static func load_weights() -> void:
 		breakers[String(w)] = true
 	dir_up = meta["dir_up"]
 	dir_down = meta["dir_down"]
+	ctx_names = meta.get("ctx_names", [])
+	ctx_mid.resize(CC)
+	var cm: Array = meta.get("ctx_mid", [])
+	for i in CC:
+		ctx_mid[i] = float(cm[i]) if i < cm.size() else 0.0
+	ctx_now = ctx_mid.duplicate()
 	tests = meta.get("tests", [])
 	report_text = String(meta.get("report", ""))
 	var f := FileAccess.open("res://data/pres_weights.bin", FileAccess.READ)
 	W1 = f.get_buffer(D * H1 * 4).to_float32_array()
 	Wd = f.get_buffer(DD * H1 * 4).to_float32_array()
+	Wc = f.get_buffer(CC * H1 * 4).to_float32_array()
 	B1 = f.get_buffer(H1 * 4).to_float32_array()
 	W2 = f.get_buffer(H1 * H2 * 4).to_float32_array()
+	Wc2 = f.get_buffer(CC * H2 * 4).to_float32_array()
 	B2 = f.get_buffer(H2 * 4).to_float32_array()
 	W3 = f.get_buffer(H2 * N * 4).to_float32_array()
 	B3 = f.get_buffer(N * 4).to_float32_array()
@@ -418,7 +439,14 @@ static func dense(tok: PackedStringArray) -> PackedFloat32Array:
 
 
 # ------------------------------------------------------------------ сеть
-static func forward_tokens(tok: PackedStringArray) -> PackedFloat32Array:
+static func set_ctx(v: PackedFloat32Array) -> void:
+	## состояние страны для следующих разборов (32 числа в порядке ctx_names); пустое -> типичное
+	load_weights()
+	ctx_now = v.duplicate() if v.size() == CC else ctx_mid.duplicate()
+
+
+static func forward_tokens(tok: PackedStringArray, ctx: PackedFloat32Array = PackedFloat32Array()) -> PackedFloat32Array:
+	var cx: PackedFloat32Array = ctx if ctx.size() == CC else ctx_now
 	var cnt: Dictionary = {}
 	for j in feats(tok):
 		cnt[j] = float(cnt.get(j, 0.0)) + 1.0
@@ -443,12 +471,26 @@ static func forward_tokens(tok: PackedStringArray) -> PackedFloat32Array:
 		var base2: int = j * H1
 		for k in H1:
 			h[k] += x * Wd[base2 + k]
+	for j in CC:
+		var xc: float = cx[j]
+		if xc == 0.0:
+			continue
+		var base5: int = j * H1
+		for k in H1:
+			h[k] += xc * Wc[base5 + k]
 	for k in H1:
 		h[k] = tanh(h[k])
 	var h2 := PackedFloat32Array()
 	h2.resize(H2)
 	for m in H2:
 		h2[m] = B2[m]
+	for j in CC:
+		var xc2: float = cx[j]
+		if xc2 == 0.0:
+			continue
+		var base6: int = j * H2
+		for m in H2:
+			h2[m] += xc2 * Wc2[base6 + m]
 	for k in H1:
 		var hk: float = h[k]
 		var base3: int = k * H2
@@ -473,10 +515,10 @@ static func forward_tokens(tok: PackedStringArray) -> PackedFloat32Array:
 	return out
 
 
-static func forward(text: String) -> PackedFloat32Array:
+static func forward(text: String, ctx: PackedFloat32Array = PackedFloat32Array()) -> PackedFloat32Array:
 	load_weights()
 	var tk: Dictionary = tokens(text)
-	return forward_tokens(tk["tok"])
+	return forward_tokens(tk["tok"], ctx)
 
 
 static func _to_frame(out: PackedFloat32Array) -> Dictionary:

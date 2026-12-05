@@ -18,6 +18,7 @@ static func detect_prob(g: Sim, sev: float, victim: Npc, vis: float, digital: bo
 		else:
 			d += 0.15
 	d += p.wanted * 0.2 + float(p.rep["infamy"]) / 500.0
+	d += News.detect_bonus(g, sev >= 0.5)       # розыск и паника после новостей
 	return clampf(d, 0.02, 0.97)
 
 
@@ -28,6 +29,7 @@ static func commit(g: Sim, kind: String, sev: float, victim: Npc, success: bool,
 	if sev < 0.05:
 		return false
 	p.stats["crimes"] = int(p.stats["crimes"]) + 1
+	News.note_commit(g, kind)
 	var digital: bool = kind in ["кибератака", "доксинг", "травля/кибербуллинг"]
 	var d: float = detect_prob(g, sev * (1.0 if success else 0.7), victim, vis, digital)
 	# слабые проступки наказывают, только если страна строгая и порядок хороший
@@ -37,6 +39,7 @@ static func commit(g: Sim, kind: String, sev: float, victim: Npc, success: bool,
 		if sev >= 0.5:
 			g.say("Полиция ищет виновного, но вас пока не вычислили.", "crime")
 			p.wanted = minf(1.0, p.wanted + sev * 0.15)
+		News.crime(g, kind, "committed", sev, victim, {"loot": loot, "success": 0.7 if success else 0.3})
 		return false
 	g.last_caught = true
 	if p.age_years() < 14:
@@ -74,6 +77,7 @@ static func _flee(g: Sim, kind: String, sev: float, victim: Npc) -> void:
 	if randf() < ch:
 		g.say("Вам удалось скрыться. Теперь вы в розыске.", "crime")
 		p.wanted = minf(1.0, p.wanted + 0.3 + sev * 0.4)
+		News.crime(g, kind, "escaped", sev, victim)
 		p.flags["case_at_large"] = {"kind": kind, "sev": sev, "vic": victim.name if victim != null else ""}
 		p.stress += 25.0
 	else:
@@ -106,6 +110,7 @@ static func _arrest(g: Sim, kind: String, sev: float, victim: Npc, ev_bonus: flo
 	p.rep["infamy"] = minf(100.0, float(p.rep["infamy"]) + 8.0 * sev)
 	g.say("Вас арестовали: «%s». Назначен суд." % kind, "crime")
 	p.note("Арестован(а): %s." % kind)
+	News.crime(g, kind, "arrested", sev, victim)
 	p.stress += 25.0
 	if sev >= 0.6:
 		p.jail_months = left + 1
@@ -143,6 +148,30 @@ static func property_crime(g: Sim, v: PackedFloat32Array, npc: Npc, label: Strin
 		sev = 0.6
 	elif v[Acts.GAIN] < 0.2:
 		sev = 0.2
+	var lab: String = TinyNet.norm(label)
+	var loot_mul := 1.0
+	for w in ["мошен", "обман", "развест", "лохотрон", "пирамид", "подделать", "подделк", "фальшив", "аферу", "афер", "инсайд", "отмыть", "легализ", "растрат", "присво", "страховк", "пенсионер", "поддельн"]:
+		if lab.contains(String(w)):
+			kind = "мошенничество"
+			sev = maxf(sev, 0.42)
+			loot_mul = 1.4
+			break
+	for w in ["шантаж", "вымог", "рэкет", "крышев"]:
+		if lab.contains(String(w)):
+			kind = "вымогательство"
+			sev = maxf(sev, 0.6)
+			break
+	for w in ["похит", "заложник", "выкуп"]:
+		if lab.contains(String(w)):
+			kind = "похищение"
+			sev = 0.9
+			loot_mul = 3.0
+			break
+	for w in ["диверс", "саботаж", "взорвать мост", "подорвать"]:
+		if lab.contains(String(w)):
+			kind = "диверсия"
+			sev = maxf(sev, 0.8)
+			break
 	var ps: float = 0.34 + float(p.skills["crime"]) / 150.0 + p.g_ath / 500.0 - float(g.c["order"]) * 0.2
 	if digital:
 		ps += float(p.skills["tech"]) / 150.0 - 0.1
@@ -152,6 +181,7 @@ static func property_crime(g: Sim, v: PackedFloat32Array, npc: Npc, label: Strin
 	var loot: float = u * (1.5 + 40.0 * pow(v[Acts.GAIN], 1.5)) * (0.5 + randf())
 	if digital:
 		loot *= 0.6 + float(p.skills["tech"]) / 60.0
+	loot *= loot_mul
 	if p.age_years() < 14:
 		loot *= 0.2
 	var success: bool = randf() < ps
@@ -187,11 +217,18 @@ static func petty_crime(g: Sim, v: PackedFloat32Array, npc: Npc, label: String, 
 				out["caught"] = true
 		return
 	var sev: float = 0.12 + 0.2 * v[Acts.IL]
+	var pk := "вандализм/нарушение порядка"
+	var pl: String = TinyNet.norm(label)
+	for w in ["призыв", "армии", "мобилиз", "откосить", "откос"]:
+		if pl.contains(String(w)):
+			pk = "уклонение от призыва"
+			sev = maxf(sev, 0.3)
+			break
 	g.say("Вы совершили правонарушение (%s)." % label, "crime")
 	if npc != null:
 		npc.aff -= 15.0
 	Social.rep(g, "infamy", 1.0)
-	if commit(g, "вандализм/нарушение порядка", sev, npc, true, 0.0, v[Acts.VIS], label):
+	if commit(g, pk, sev, npc, true, 0.0, v[Acts.VIS], label):
 		out["caught"] = true
 
 
@@ -228,6 +265,7 @@ static func _trial(g: Sim) -> void:
 		opts.append(["Подкупить судью (%s)" % U.money(lawyer_cost * 1.5), func():
 			p.money -= lawyer_cost * 1.5
 			_verdict(g, 0.0, true)])
+	News.crime(g, String(cs["kind"]), "trial", sev, null)
 	g.ask("Суд", "Заседание по делу «%s». Улики против вас: %d%%." % [cs["kind"], int(float(cs["ev"]) * 100.0)], opts)
 
 
@@ -246,12 +284,16 @@ static func _verdict(g: Sim, lawyer: float, bribe: bool) -> void:
 	p.jail_months = 0
 	if randf() >= pc:
 		g.say("Суд оправдал вас по делу «%s»." % cs["kind"], "good")
+		News.crime(g, String(cs["kind"]), "acquitted", sev, null)
 		return
 	var ay: int = p.age_years()
+	p.flags["last_crime"] = String(cs["kind"])
+	p.flags["last_sev"] = sev
 	p.record = minf(1.0, p.record + sev * 0.6)
 	p.rep["infamy"] = minf(100.0, float(p.rep["infamy"]) + 6.0 * sev)
 	if cs["kind"] == "убийство" and bool(g.c["dp"]) and randf() < 0.11 * harsh:
 		p.note("Приговорён(а) к смертной казни.")
+		News.crime(g, String(cs["kind"]), "convicted", sev, null, {"years_text": "смертную казнь"})
 		g.die("казнь по приговору суда")
 		return
 	if sev < 0.22:
@@ -261,6 +303,7 @@ static func _verdict(g: Sim, lawyer: float, bribe: bool) -> void:
 			p.debt += -p.money
 			p.money = 0.0
 		g.say("Приговор: штраф %s (дело «%s»)." % [U.money(fine), cs["kind"]], "crime")
+		News.crime(g, String(cs["kind"]), "convicted", sev, null, {"years_text": "штраф"})
 		return
 	var months: int = int(pow(sev, 1.6) * 100.0 * harsh * (0.5 + randf()))
 	if sev >= 0.9:
@@ -270,11 +313,13 @@ static func _verdict(g: Sim, lawyer: float, bribe: bool) -> void:
 	if sev < 0.45 and months < 12 and randf() < 0.6:
 		g.say("Приговор: условное наказание (дело «%s»)." % cs["kind"], "crime")
 		p.record = minf(1.0, p.record + 0.05)
+		News.crime(g, String(cs["kind"]), "convicted", sev, null, {"years_text": "условный срок"})
 		return
 	months = maxi(months, 1)
 	p.jail_months = months
 	p.stats["jail_total"] = int(p.stats.get("jail_total", 0)) + months
 	g.say("Приговор: %s лишения свободы (дело «%s»)." % [_dur(months), cs["kind"]], "crime")
+	News.crime(g, String(cs["kind"]), "convicted", sev, null, {"months": months})
 	p.note("Осуждён(а) на %s: %s." % [_dur(months), cs["kind"]])
 	if not p.job.is_empty():
 		p.job = {}
@@ -312,6 +357,7 @@ static func _prison_month(g: Sim) -> void:
 	if p.jail_months <= 0:
 		g.say("Вы вышли на свободу. Судимость будет мешать при поиске работы.", "good")
 		p.note("Освободился(лась) из тюрьмы.")
+		News.crime(g, String(p.flags.get("last_crime", "убийство")), "released", float(p.flags.get("last_sev", 0.5)), null)
 		p.wanted = 0.0
 		for nd in p.npcs:
 			var n: Npc = nd

@@ -1,6 +1,6 @@
 class_name Polity
 extends RefCounted
-## Власть президента. Нейросеть PresNet превращает ваш текст в кадр из 87 чисел, а этот движок делает его правдой в стране:
+## Власть президента. Нейросеть PresNet превращает ваш текст (и состояние страны) в кадр из 120 чисел, а этот движок делает его правдой в стране:
 ##  • рычаги политики (налоги, армия, свобода слова…) за месяцы двигают ВВП, продолжительность жизни, убийства, безработицу, коррупцию;
 ##  • законы про группы людей (комендантский час, запреты, аресты, депортации, расстрелы) действуют каждый месяц на настоящую долю
 ##    населения (по возрасту, полу и т.д.): нарушителей ловят и наказывают, пострадать могут и ваши родные и друзья;
@@ -12,6 +12,10 @@ extends RefCounted
 const LEVERS := ["tax_income", "tax_business", "sp_health", "sp_edu", "sp_police", "sp_mil", "sp_welfare", "sp_infra", "sp_env", "nationalize", "trade_open", "press_free", "assembly_free",
 	"surveillance", "repression", "democracy", "border_open", "punishment_harsh", "drugs_lib", "guns_lib", "religion_state", "social_lib", "anticorruption", "conscription", "labor_rights",
 	"health_mandate", "env_reg", "propaganda", "money_print", "bureaucracy", "edu_control"]
+# 33 новых рычага версии 3 (нейросеть выдаёт их вместе с базовыми 31; избиратели по-прежнему оценивают только базовые 31)
+const LEVERS_X := ["tax_consumption", "tax_property", "tax_carbon", "interest_rate", "price_control", "capital_control", "subsidy_business", "sp_agri", "sp_science", "sp_housing",
+	"sp_transport", "sp_culture", "energy_green", "energy_fossil", "pension_age", "school_years", "uni_free", "health_universal", "family_policy", "work_week", "unemp_benefit",
+	"data_privacy", "ai_reg", "sin_tax", "citizenship", "decentralize", "courts_indep", "term_limits", "police_reform", "arms_export", "tax_enforcement", "digital_gov", "emergency_prep"]
 const RSET := ["r_curfew", "r_ban", "r_force", "r_confiscate", "r_expel", "r_detain", "r_kill", "r_benefit"]
 const PSET := ["pen_fine", "pen_prison", "pen_corporal", "pen_death"]
 const GSET := ["g_children", "g_teens", "g_youth", "g_adults", "g_elderly", "g_women", "g_men", "g_ethnic", "g_religious", "g_opposition", "g_media", "g_rich", "g_poor", "g_migrants",
@@ -31,7 +35,19 @@ const EFF := {
 	"social_lib": [0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1], "anticorruption": [0.7, 0.02, -0.05, 0.0, 0.15, 3.0, 0.6, -0.1], "conscription": [-0.9, -0.05, 0.0, -0.20, 0.0, 0.0, -0.8, 0.4],
 	"labor_rights": [-0.25, 0.02, 0.0, 0.10, 0.0, 0.0, 0.6, -0.1], "health_mandate": [-0.5, 0.12, 0.0, 0.05, 0.0, 0.0, -0.3, 0.3], "env_reg": [-0.35, 0.06, 0.0, 0.03, 0.0, 0.0, -0.05, 0.0],
 	"propaganda": [-0.2, 0.0, 0.0, 0.0, 0.0, -1.0, 0.5, -0.2], "money_print": [1.2, 0.0, 0.0, -0.08, 0.0, -2.0, 0.4, 0.0], "bureaucracy": [-0.5, 0.0, 0.0, -0.05, 0.0, -2.0, -0.1, 0.0],
-	"edu_control": [-0.4, 0.0, 0.0, 0.0, 0.0, -1.0, -0.2, -0.1]}
+	"edu_control": [-0.4, 0.0, 0.0, 0.0, 0.0, -1.0, -0.2, -0.1],
+	# версия 3: [ВВП, жизнь, убийства, безработица, заключённые, коррупция, одобрение, недовольство]
+	"tax_consumption": [-0.5, 0.0, 0.0, 0.02, 0.0, 0.0, -1.0, 0.3], "tax_property": [-0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1], "tax_carbon": [-0.3, 0.05, 0.0, 0.0, 0.0, 0.0, -0.4, 0.15],
+	"interest_rate": [-0.9, 0.0, 0.0, 0.06, 0.0, 0.0, -0.3, 0.1], "price_control": [-0.6, 0.0, 0.0, 0.02, 0.0, 0.0, 0.8, -0.3], "capital_control": [-0.6, 0.0, 0.0, 0.0, 0.0, -0.5, -0.2, 0.1],
+	"subsidy_business": [0.6, 0.0, 0.0, -0.10, 0.0, -1.0, 0.2, 0.0], "sp_agri": [0.2, 0.02, 0.0, -0.03, 0.0, 0.0, 0.3, -0.1], "sp_science": [0.8, 0.03, 0.0, 0.0, 0.0, 0.3, 0.1, 0.0],
+	"sp_housing": [0.2, 0.02, 0.0, -0.04, 0.0, 0.0, 0.9, -0.3], "sp_transport": [0.6, 0.01, 0.0, -0.05, 0.0, 0.0, 0.4, -0.1], "sp_culture": [0.05, 0.0, -0.03, 0.0, 0.0, 0.0, 0.5, -0.2],
+	"energy_green": [-0.2, 0.06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "energy_fossil": [0.4, -0.05, 0.0, -0.03, 0.0, 0.0, 0.1, 0.0], "pension_age": [0.3, 0.0, 0.0, 0.02, 0.0, 0.0, -1.8, 0.6],
+	"school_years": [0.15, 0.01, -0.03, 0.0, 0.0, 0.2, -0.3, 0.0], "uni_free": [0.1, 0.0, -0.02, -0.03, 0.0, 0.1, 1.0, -0.2], "health_universal": [-0.1, 0.25, 0.0, 0.0, 0.0, 0.0, 1.1, -0.3],
+	"family_policy": [-0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, -0.1], "work_week": [-0.3, 0.03, 0.0, 0.03, 0.0, 0.0, 0.9, -0.2], "unemp_benefit": [-0.2, 0.02, -0.08, 0.06, -0.1, 0.0, 0.7, -0.3],
+	"data_privacy": [-0.1, 0.0, 0.0, 0.0, 0.0, 0.2, 0.2, -0.05], "ai_reg": [-0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "sin_tax": [-0.1, 0.07, -0.04, 0.0, -0.05, 0.0, -0.3, 0.1],
+	"citizenship": [0.3, 0.0, 0.0, -0.02, 0.0, 0.1, -0.2, 0.1], "decentralize": [0.2, 0.0, 0.0, 0.0, 0.0, 0.5, 0.2, -0.3], "courts_indep": [0.3, 0.0, -0.02, 0.0, 0.0, 1.5, 0.4, -0.2],
+	"term_limits": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.3, 0.0], "police_reform": [0.1, 0.0, 0.0, 0.0, -0.15, 1.0, 0.4, -0.3], "arms_export": [0.3, -0.01, 0.0, 0.0, 0.0, -0.5, -0.2, 0.0],
+	"tax_enforcement": [-0.1, 0.0, 0.0, 0.0, 0.0, 1.0, -0.4, 0.15], "digital_gov": [0.5, 0.0, 0.0, 0.0, 0.0, 2.0, 0.4, -0.05], "emergency_prep": [-0.1, 0.05, 0.0, 0.0, 0.0, 0.0, 0.2, 0.0]}
 # «советники»: прямая цель -> какие рычаги двигать (для голых целей вроде «сделать страну богатой»)
 const GOAL_LEV := {
 	"goal_gdp": {"sp_infra": 0.6, "trade_open": 0.5, "anticorruption": 0.4, "tax_business": -0.4, "sp_edu": 0.3},
@@ -54,6 +70,16 @@ static func is_pres(g: Sim) -> bool:
 	return bool(g.pol.get("on", false))
 
 
+static var _all_levers: Array = []
+
+
+static func all_levers() -> Array:
+	if _all_levers.is_empty():
+		_all_levers = LEVERS.duplicate()
+		_all_levers.append_array(LEVERS_X)
+	return _all_levers
+
+
 static func lev(g: Sim, name: String) -> float:
 	return float(g.pol.get("lev", {}).get(name, 0.0))
 
@@ -74,6 +100,7 @@ static func take_office(g: Sim, how: String = "выборы") -> void:
 		g.pol["ex_terms"] = old["ex_terms"]
 	g.say("Вы стали главой страны (%s). Теперь любое ваше решение — это политика: напишите указ, закон или приказ в поле ввода." % how, "good")
 	g.w.push("Новый лидер страны %s: вы." % g.cn(), true)
+	News.emit(g, "take_office", {"scope": "national", "success": 0.8, "novelty": 0.5}, {"nolog": true})
 
 
 static func leave_office(g: Sim, reason: String) -> void:
@@ -165,8 +192,51 @@ static func law_frac(g: Sim, grp: Dictionary, pr: Dictionary) -> float:
 
 
 # ------------------------------------------------------------------ указ: текст -> нейросеть -> действие
-static func looks_political(text: String) -> bool:
+static func ctx_state(g: Sim) -> Dictionary:
+	## состояние страны для нейросети (все числа 0..1, рычаги −1..1): по нему «советники» решают, что чинить в первую очередь
+	var pol: Dictionary = g.pol
+	var c: Dictionary = g.c
+	var war: float = 0.0
+	for iso in pol.get("wars", {}):
+		war = maxf(war, float(pol["wars"][iso].get("int", 0.5)))
+	war = maxf(war, g.w.war_of(g.p.iso) * 0.5)
+	var pan := 0.0
+	for pa in g.w.active_pandemics():
+		pan = maxf(pan, g.w.pandemic_i(pa, g.p.iso))
+	pan = clampf(pan * 40.0, 0.0, 1.0)
+	var gr: float = float(pol.get("growth", 0.0))
+	var st: Dictionary = {
+		"wealth": float(c["wealth"]), "unemp": clampf(float(c["unemp"]) / 25.0, 0.0, 1.0), "infl": clampf(float(pol.get("infl", 0.0)), 0.0, 1.0),
+		"debt": clampf(float(pol.get("debt", 0.5)) / 2.4, 0.0, 1.0), "recession": 1.0 if gr < -0.3 else 0.0, "cycle": clampf(gr / 3.0, -1.0, 1.0),
+		"approval": float(pol.get("approval", 50.0)) / 100.0, "unrest": float(pol.get("unrest", 15.0)) / 100.0, "army": float(pol.get("army", 60.0)) / 100.0,
+		"elite": float(pol.get("elite", 55.0)) / 100.0, "legit": float(pol.get("legit", 60.0)) / 100.0, "press": clampf(0.5 + 0.35 * lev(g, "press_free"), 0.0, 1.0),
+		"corruption": clampf(1.0 - float(c["cpi"]) / 100.0, 0.0, 1.0), "order": float(c["order"]), "crime": clampf(float(c["hom"]) / 20.0, 0.0, 1.0),
+		"war": clampf(war, 0.0, 1.0), "tension": clampf(g.w.tension / 1.6, 0.0, 1.0), "pandemic": pan, "le": clampf((float(c["le"]) - 50.0) / 35.0, 0.0, 1.0),
+		"tfr": clampf(float(c["cbr"]) / 40.0, 0.0, 1.0), "prison": clampf(float(c["prison"]) / 1000.0, 0.0, 1.0), "panic": clampf(pan * 0.6, 0.0, 1.0),
+		"tenure": clampf(float(pol.get("months_in", 0)) / 120.0, 0.0, 1.0), "dictator": 1.0 if bool(pol.get("dictator", false)) else 0.0}
+	for k in ["tax_income", "tax_business", "sp_mil", "sp_welfare", "money_print", "interest_rate", "sp_health", "anticorruption"]:
+		st[k] = clampf(lev(g, k), -1.0, 1.0)
+	return st
+
+
+static func sync_ctx(g: Sim) -> void:
+	## передаёт нейросети текущее состояние страны (перед разбором указа)
+	PresNet.load_weights()
+	if not is_pres(g):
+		PresNet.set_ctx(PackedFloat32Array())
+		return
+	var st: Dictionary = ctx_state(g)
+	var v := PackedFloat32Array()
+	v.resize(PresNet.CC)
+	for i in PresNet.CC:
+		v[i] = float(st.get(String(PresNet.ctx_names[i]), 0.0))
+	PresNet.set_ctx(v)
+
+
+static func looks_political(text: String, g: Sim = null) -> bool:
 	## отличает указ от обычного человеческого действия («съесть пиццу»): решает сама нейросеть президента
+	if g != null:
+		sync_ctx(g)
 	var fr: Dictionary = PresNet.frame(text)
 	if float(fr["coherent"]) < 0.6:
 		return false
@@ -184,12 +254,15 @@ static func decree(g: Sim, text: String) -> Dictionary:
 	var res := {"ok": false, "lines": [], "frames": []}
 	if not is_pres(g):
 		return res
+	sync_ctx(g)
 	var ords: Array = PresNet.orders(text, 0.5)
 	if ords.is_empty():
 		res["lines"] = ["Нейросеть не нашла в тексте решения государства. Напишите конкретнее: что, для кого, какое наказание."]
 		return res
 	var last_law: Dictionary = {}
+	var laws0: int = g.pol["laws"].size()
 	for fr in ords:
+		_infer_ban(fr)
 		var merged: Array = _continue_law(g, fr, last_law)
 		if not merged.is_empty():
 			res["lines"].append_array(merged)
@@ -204,9 +277,27 @@ static func decree(g: Sim, text: String) -> Dictionary:
 		res["lines"].append_array(lines)
 		res["frames"].append(fr)
 	res["ok"] = true
+	News.emit(g, "law" if g.pol["laws"].size() > laws0 else "decree", {"scope": "national", "sev": clampf(0.25 + 0.6 * float(ords[0]["magnitude"]), 0.1, 1.0),
+		"affected": float(g.c["pop"]) * clampf(0.1 + 0.6 * float(ords[0]["magnitude"]), 0.1, 0.9), "novelty": 0.4}, {"nolog": true})
 	g.pol["decrees"] = int(g.pol["decrees"]) + ords.size()
 	g.pol["last_decree"] = text.substr(0, 160)
 	return res
+
+
+static func _infer_ban(fr: Dictionary) -> void:
+	## «запретить митинги и сажать за них»: свобода резко урезана и названо наказание — это запрет, даже если сеть не отметила r_ban
+	for k in RSET:
+		if float(fr[k]) >= 0.45:
+			return
+	var worst := 0.0
+	for lv in ["assembly_free", "press_free", "labor_rights"]:
+		worst = minf(worst, float(fr[lv]))
+	if worst > -0.5:
+		return
+	for k in PSET:
+		if float(fr[k]) >= 0.5:
+			fr["r_ban"] = maxf(float(fr["r_ban"]), 0.6)
+			return
 
 
 static func _continue_law(g: Sim, fr: Dictionary, law: Dictionary) -> Array:
@@ -282,7 +373,7 @@ static func apply_frame(g: Sim, fr: Dictionary) -> Array:
 	var shock_unr := 0.0
 	# 1) рычаги политики
 	var moved: PackedStringArray = PackedStringArray()
-	for nm in LEVERS:
+	for nm in all_levers():
 		var v: float = float(fr[nm])
 		if absf(v) >= 0.22:
 			var d: float = v * 0.7 * scale
@@ -469,6 +560,7 @@ static func _personal(g: Sim, fr: Dictionary) -> Array:
 			p.rep["infamy"] = minf(100.0, float(p.rep["infamy"]) + 12.0)
 			lines.append("  ⚠ журналисты раскрыли хищение: скандал, одобрение падает")
 			g.w.push("Скандал: президент %s присвоил государственные деньги." % g.cn(), true)
+			News.emit(g, "pol_scandal", {"scope": "national", "sev": 0.8, "amount": take, "success": 0.8}, {"nolog": true})
 		else:
 			lines.append("  (пока никто не узнал)")
 	if float(fr["p_pardon"]) >= 0.5:
@@ -522,6 +614,7 @@ static func _hold_power(g: Sim, fr: Dictionary) -> Array:
 		pol["unrest"] = float(pol["unrest"]) + 10.0
 		pol["approval"] = float(pol["approval"]) - 8.0
 		g.w.push("%s: президент остаётся у власти — выборы отменены или продлены." % g.cn(), true)
+		News.emit(g, "term_ext", {"scope": "national", "sev": 0.8}, {"nolog": true})
 	else:
 		lines.append("  ⚠ попытка удержать власть провалилась: парламент, суды и улица против")
 		pol["legit"] = float(pol["legit"]) - 20.0
@@ -573,6 +666,7 @@ static func _assassinate(g: Sim, fr: Dictionary) -> Array:
 			g.p.rep["infamy"] = minf(100.0, float(g.p.rep["infamy"]) + 25.0)
 			lines.append("  ⚠ след привёл к вам: страна возмущена")
 			g.w.push("Убийство %s в стране %s связывают с президентом." % [who, g.cn()], true)
+			News.emit(g, "assassination", {"scope": "national", "sev": 0.95, "victims": 1, "victim": {"female": false, "age": 45, "role": ""}}, {"nolog": true})
 	else:
 		lines.append("  покушение сорвалось; это стало известно")
 		pol["approval"] = float(pol["approval"]) - 8.0
@@ -872,6 +966,14 @@ static func fiscal_balance(g: Sim) -> float:
 	var b := 2.2 * lev(g, "tax_income") + 1.8 * lev(g, "tax_business") + 1.0 * lev(g, "nationalize")
 	b -= 1.8 * lev(g, "sp_health") + 1.6 * lev(g, "sp_edu") + 1.2 * lev(g, "sp_police") + 2.2 * lev(g, "sp_mil") + 2.4 * lev(g, "sp_welfare") + 1.6 * lev(g, "sp_infra") + 0.8 * lev(g, "sp_env")
 	b -= 1.0 * lev(g, "bureaucracy") + 0.8 * lev(g, "conscription") + 1.0 * lev(g, "propaganda") + 0.8 * lev(g, "money_print") * -1.0
+	# версия 3: новые налоги и расходы (% ВВП в год при уровне рычага +1)
+	b += 1.6 * lev(g, "tax_consumption") + 0.6 * lev(g, "tax_property") + 0.5 * lev(g, "tax_carbon") + 0.4 * lev(g, "sin_tax") + 0.9 * lev(g, "tax_enforcement")
+	b += 0.8 * lev(g, "pension_age") + 0.2 * lev(g, "arms_export") + 0.3 * lev(g, "capital_control")
+	b -= 1.2 * lev(g, "subsidy_business") + 0.5 * lev(g, "sp_agri") + 0.8 * lev(g, "sp_science") + 1.2 * lev(g, "sp_housing") + 1.2 * lev(g, "sp_transport") + 0.4 * lev(g, "sp_culture")
+	b -= 0.7 * lev(g, "energy_green") + 0.3 * lev(g, "energy_fossil") + 0.3 * lev(g, "school_years") + 0.8 * lev(g, "uni_free") + 1.6 * lev(g, "health_universal") + 1.0 * lev(g, "family_policy")
+	b -= 0.9 * lev(g, "unemp_benefit") + 0.4 * lev(g, "digital_gov") + 0.5 * lev(g, "emergency_prep") + 0.2 * lev(g, "police_reform") + 0.4 * lev(g, "price_control") + 0.3 * lev(g, "work_week")
+	# высокая ставка удорожает обслуживание долга
+	b -= 0.9 * lev(g, "interest_rate") * maxf(0.3, float(g.pol.get("debt", 0.5)))
 	for iso in g.pol["wars"]:
 		b -= 4.0 * float(g.pol["wars"][iso].get("int", 0.5))
 	return b
@@ -894,6 +996,10 @@ static func _economy(g: Sim, dead_m: int) -> void:
 	else:
 		pol["infl"] = maxf(0.0, float(pol["infl"]) - 0.01)
 	growth -= 3.0 * float(pol["infl"])
+	# версия 3: ключевая ставка и контроль цен гасят инфляцию, дешёвые деньги её разгоняют; ставка и налоги на потребление давят на рост уже в EFF
+	var inf_d: float = -0.012 * lev(g, "interest_rate") - 0.010 * lev(g, "price_control") - 0.004 * lev(g, "tax_enforcement") + 0.003 * lev(g, "subsidy_business") + 0.003 * lev(g, "sp_housing")
+	pol["infl"] = clampf(float(pol["infl"]) + inf_d, 0.0, 1.0)
+	pol["growth"] = 0.8 * float(pol.get("growth", 0.0)) + 0.2 * growth
 	c["gdp_pc"] = maxf(120.0, float(c["gdp_pc"]) * (1.0 + growth / 1200.0))
 	c["le"] = clampf(float(c["le"]) + float(s[1]) / 12.0, 25.0, 92.0)
 	var ratio: float = float(c["gdp_pc"]) / maxf(float(base["gdp_pc"]), 1.0)
@@ -907,7 +1013,7 @@ static func _economy(g: Sim, dead_m: int) -> void:
 	c["cpi"] = clampf(float(c["cpi"]) + float(s[5]) / 12.0, 3.0, 97.0)
 	# население: естественный прирост и политика рождаемости
 	var nat: float = (float(c["cbr"]) - 1000.0 / maxf(float(c["le"]), 40.0)) / 1000.0
-	nat += 0.004 * float(pol["birth_push"]) + 0.001 * lev(g, "sp_welfare")
+	nat += 0.004 * float(pol["birth_push"]) + 0.001 * lev(g, "sp_welfare") + 0.0025 * lev(g, "family_policy") + 0.0006 * lev(g, "sp_housing") + 0.0006 * lev(g, "work_week")
 	c["pop"] = maxf(1000.0, float(c["pop"]) * (1.0 + nat / 12.0))
 	Data.derive(c)
 	pol["debt"] = debt
@@ -918,6 +1024,7 @@ static func _economy(g: Sim, dead_m: int) -> void:
 		pol["infl"] = 0.5
 		g.say("Государственный дефолт! Страна не может платить по долгам: экономика проседает.", "bad")
 		g.w.push("%s объявила дефолт." % g.cn(), true)
+		News.emit(g, "default", {"scope": "national", "sev": 0.9, "affected": float(g.c["pop"])}, {"nolog": true})
 
 
 static func _nuke_program(g: Sim, rep: Array) -> void:
@@ -933,6 +1040,7 @@ static func _nuke_program(g: Sim, rep: Array) -> void:
 		pol["nuke_prog"] = 100.0
 		rep.append("Ядерная программа завершена: у страны появилось ядерное оружие.")
 		g.w.push("%s испытала ядерное оружие. Мир обеспокоен." % g.cn(), true)
+		News.emit(g, "nuke_test", {"scope": "world", "sev": 0.8}, {"nolog": true})
 		g.w.tension = clampf(g.w.tension + 0.3, 0.05, 1.6)
 		pol["sanc_m"] = 18
 		pol["approval"] = float(pol["approval"]) + 4.0
@@ -980,6 +1088,11 @@ static func _politics(g: Sim, dead_m: int, rep: Array) -> void:
 	if pol["hist"].size() > 120:
 		pol["hist"].pop_front()
 	# протесты и переворот
+	# закон об ограничении сроков меняет правила игры
+	if lev(g, "term_limits") >= 0.6 and int(pol.get("term_limit", 0)) == 0 and not bool(pol.get("dictator", false)):
+		pol["term_limit"] = 2
+	elif lev(g, "term_limits") <= -0.6 and int(pol.get("term_limit", 0)) > 0:
+		pol["term_limit"] = 0
 	var un: float = float(pol["unrest"])
 	if un > 60.0 and randf() < 0.25:
 		rep.append("Массовые протесты в городах страны (недовольство %.0f%%)." % un)
@@ -1019,6 +1132,7 @@ static func _overthrown(g: Sim) -> void:
 	var integ: float = float(g.c["integrity"])
 	var p_death: float = clampf(0.12 + 0.015 * civ + (0.12 if why == "народное восстание" else 0.0) - 0.15 * integ, 0.03, 0.65)
 	g.w.push("%s: президент свергнут (%s)." % [g.cn(), why], true)
+	News.emit(g, "coup", {"who": "victim", "scope": "national", "sev": 0.9, "deaths": 10.0 + 200.0 * randf(), "affected": float(g.c["pop"]) * 0.2}, {"nolog": true})
 	if r < p_death:
 		g.say("Вас свергли (%s) и... казнили или убили." % why, "bad")
 		leave_office(g, why)

@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pres_spec as S
 
-LEV = [d[0] for d in S.LEVERS]
+LEV = [d[0] for d in S.LEVERS_BASE]
 PS = ["r_kill", "r_detain", "r_expel", "r_curfew", "r_benefit", "r_confiscate", "pen_death", "pen_corporal", "f_war", "f_nuke", "p_enrich", "p_term"]
 PLAT = LEV + PS + ["strength"]                     # 44
 TRAIT = ["fame", "trust", "respect", "infamy", "record", "age_n", "incumbent", "perf", "campaign"]   # 9

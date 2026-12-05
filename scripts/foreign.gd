@@ -125,6 +125,7 @@ static func _war(g: Sim, iso: String, annex: bool, they_attack: bool) -> Array:
 	var verb := "Вы напали на" if not they_attack else "На вас напала страна"
 	lines.append("  %s %s: началась %s" % [verb, nm, ("война за присоединение" if annex else "война")])
 	g.w.push("%s вступила в войну: %s." % [g.cn(), nm], true)
+	News.emit(g, "war_start", {"iso": iso if they_attack else g.p.iso, "tiso": g.p.iso if they_attack else iso, "who": "third" if they_attack else "self", "scope": "world" if (annex or iso in Data.SUPERPOWERS) else "national", "deaths": 500.0 + 4000.0 * randf(), "affected": 1.0e6, "sev": 0.9}, {"nolog": true})
 	if not they_attack:
 		pol["approval"] = float(pol["approval"]) + 5.0
 		pol["army"] = float(pol["army"]) + 3.0
@@ -233,10 +234,12 @@ static func _victory(g: Sim, iso: String, w: Dictionary) -> Array:
 		lines.append("ПОБЕДА над %s: к вашей стране присоединены территории с населением %s." % [nm, U.big(take)])
 		pol["unrest"] = float(pol["unrest"]) + 2.0
 		g.w.push("%s присоединила часть территории %s." % [g.cn(), nm], true)
+		News.emit(g, "annexation", {"iso": g.p.iso, "tiso": iso, "scope": "world", "deaths": 1000.0 + 20000.0 * randf(), "affected": take, "sev": 0.8, "success": 0.8}, {"nolog": true})
 	else:
 		pol["debt"] = float(pol["debt"]) - 0.04
 		lines.append("ПОБЕДА в войне с %s: подписан мир на ваших условиях, репарации пополняют бюджет." % nm)
 		g.w.push("%s победила в войне с %s." % [g.cn(), nm], true)
+		News.emit(g, "war_end", {"iso": g.p.iso, "tiso": iso, "scope": "national", "success": 0.9, "affected": 1.0e6}, {"nolog": true})
 	return lines
 
 
@@ -249,6 +252,7 @@ static func _defeat(g: Sim, iso: String) -> Array:
 	pol["unrest"] = float(pol["unrest"]) + 12.0
 	pol["debt"] = float(pol["debt"]) + 0.15
 	g.w.push("%s потерпела поражение в войне с %s." % [g.cn(), nm], true)
+	News.emit(g, "war_end", {"iso": g.p.iso, "tiso": iso, "scope": "national", "success": 0.1, "affected": 1.0e6}, {"nolog": true})
 	return ["ПОРАЖЕНИЕ в войне с %s: выплачены репарации, страна в шоке." % nm]
 
 
@@ -326,6 +330,7 @@ static func _nuke(g: Sim, tg: Array, fr: Dictionary) -> Array:
 	g.w.nuke_m = 60
 	g.w.tension = clampf(g.w.tension + 0.8, 0.05, 1.6)
 	g.w.push("Президент %s применил ядерное оружие. Погибло около %s человек." % [g.cn(), U.big(total_dead)], true)
+	News.emit(g, "nuke_strike", {"iso": g.p.iso, "tiso": String(tg[0]) if not tg.is_empty() else "", "scope": "world", "deaths": total_dead, "affected": total_dead * 20.0, "sev": 1.0}, {"nolog": true})
 	pol["sanc_m"] = 60
 	pol["allies"].clear()
 	for k in Data.countries:
@@ -346,6 +351,7 @@ static func _nuke(g: Sim, tg: Array, fr: Dictionary) -> Array:
 		pol["killed"] = int(pol["killed"]) + int(dead_me)
 		lines.append("  ☢ ОТВЕТНЫЙ УДАР по вашей стране: %d боеголовок, погибло %s человек" % [retaliate, U.big(dead_me)])
 		g.w.push("Ответный ядерный удар по %s." % g.cn(), true)
+		News.emit(g, "nuke_strike", {"iso": String(pol["wars"].keys()[0]) if not pol["wars"].is_empty() else "RUS", "tiso": g.p.iso, "who": "victim", "scope": "world", "deaths": dead_me, "affected": dead_me * 10.0, "sev": 1.0}, {"nolog": true})
 		if g.w.ww_months == 0 and randf() < 0.6:
 			g.w.start_world_war()
 		if randf() < clampf(0.2 + 0.07 * float(retaliate), 0.2, 0.9):
