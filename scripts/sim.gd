@@ -246,6 +246,11 @@ func learn_profile(vec: PackedFloat32Array, weight: float = 1.0) -> void:
 func die(cause: String) -> void:
 	if over:
 		return
+	if bool(p.flags.get("god", false)):
+		## админ-бессмертие (scripts/admin.gd)
+		p.health = 100.0
+		say("[админ] Бессмертие: вы пережили «%s»." % cause, "info")
+		return
 	p.alive = false
 	p.death_cause = cause
 	p.death_year = w.year
@@ -281,7 +286,10 @@ func summary_text() -> String:
 	s += "Страна рождения: %s  (шанс родиться там: 1 из %s)\n" % [w.cn(p.born_iso), U.big(1.0 / maxf(birth_chance, 1e-9))]
 	if p.iso != p.born_iso:
 		s += "Умер(ла) в стране: %s\n" % cn()
-	s += "Причина смерти: [b]%s[/b]\n\n" % p.death_cause
+	s += "Причина смерти: [b]%s[/b]\n" % p.death_cause
+	if bool(p.flags.get("admin", false)):
+		s += "[color=#ffa24d]В этой жизни использовалось админ-меню.[/color]\n"
+	s += "\n"
 	var e0: float = float(p.flags.get("e0", 70.0))
 	s += "Ожидаемая продолжительность жизни там при рождении: %.0f лет.\n" % e0
 	s += "Состояние: %s,  максимум за жизнь: %s\n" % [U.money(net_worth()), U.money(float(p.stats["max_money"]))]

@@ -46,6 +46,11 @@ var elect_spend: OptionButton
 var elect_warn: Label
 var power_log: Array = []
 var menu_status: Label
+var admin_mode := false          # включается в ☰ Меню; показывает вкладку «Админ»
+var admin_msg := ""
+var admin_pick: OptionButton
+var admin_name: LineEdit
+const SETTINGS_PATH := "user://life_settings.cfg"
 const CAND_COL := [Color("4cc3a0"), Color("ff8a5c"), Color("6cc8ff"), Color("c39bff"), Color("f2d466")]
 const SPEND := [0.0, 0.05, 0.15, 0.30]
 
@@ -53,8 +58,10 @@ const SPEND := [0.0, 0.05, 0.15, 0.30]
 func _ready() -> void:
 	Data.load_all()
 	TinyNet.load_weights()
+	_load_settings()
 	_build_theme()
 	_build_ui()
+	_apply_admin_tab()
 	_show_intro()
 	qa_mode = OS.get_environment("LIFE_QA")
 	if qa_mode == "nn":
@@ -263,7 +270,7 @@ func _build_ui() -> void:
 	tabs.custom_minimum_size = Vector2(540, 0)
 	tabs.tab_changed.connect(func(_i: int): _refresh_tab())
 	body.add_child(tabs)
-	for nm in ["Действия", "Люди", "Тело", "Работа", "Дело", "Мир", "Новости", "Власть", "Я"]:
+	for nm in ["Действия", "Люди", "Тело", "Работа", "Дело", "Мир", "Новости", "Власть", "Я", "Админ"]:
 		var sc := ScrollContainer.new()
 		sc.name = nm
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -716,6 +723,9 @@ func _mon(m: int) -> String:
 func _clear(box: VBoxContainer) -> void:
 	if emi_pick != null and is_instance_valid(emi_pick) and emi_pick.get_parent() == box:
 		box.remove_child(emi_pick)
+	for keep in [admin_pick, admin_name]:
+		if keep != null and is_instance_valid(keep) and keep.get_parent() == box:
+			box.remove_child(keep)
 	for c in box.get_children():
 		c.queue_free()
 
@@ -743,6 +753,8 @@ func _refresh_tab() -> void:
 			_tab_power()
 		"Я":
 			_tab_self()
+		"Админ":
+			_tab_admin()
 
 
 func _hdr(box: VBoxContainer, t: String) -> void:
@@ -1436,6 +1448,20 @@ func _open_menu() -> void:
 		overlay_panel.add_child(panel)
 	menu_status = _lab("", 13, Color("ffa24d"))
 	overlay_panel.add_child(menu_status)
+	var cb_admin := CheckButton.new()
+	cb_admin.text = "Админ-режим (читы: стать президентом, деньги, репутация и др.)"
+	cb_admin.button_pressed = admin_mode
+	cb_admin.toggled.connect(func(on: bool):
+		admin_mode = on
+		_save_settings()
+		_apply_admin_tab()
+		menu_status.text = "Админ-режим включён: справа появилась вкладка «Админ»." if on else "Админ-режим выключен.")
+	overlay_panel.add_child(cb_admin)
+	if admin_mode and g != null and not g.over:
+		overlay_panel.add_child(_btn("Открыть админ-меню", func():
+			overlay.visible = false
+			tabs.current_tab = tabs.get_child_count() - 1
+			_refresh()))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	if g != null and not g.over:
@@ -1450,6 +1476,74 @@ func _open_menu() -> void:
 	row.add_child(bn)
 	overlay_panel.add_child(row)
 	overlay.visible = true
+
+
+func _load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		admin_mode = bool(cf.get_value("game", "admin", false))
+
+
+func _save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("game", "admin", admin_mode)
+	cf.save(SETTINGS_PATH)
+
+
+func _apply_admin_tab() -> void:
+	if tabs == null:
+		return
+	var idx: int = tabs.get_child_count() - 1
+	tabs.set_tab_hidden(idx, not admin_mode)
+	if not admin_mode and tabs.current_tab == idx:
+		tabs.current_tab = 0
+
+
+func _tab_admin() -> void:
+	var box: VBoxContainer = tab_box["Админ"]
+	_clear(box)
+	box.add_child(_lab("Админ-режим: действия применяются сразу. На жизнь ставится метка «админ» — она попадёт в итоги.", 12, DIM))
+	if admin_msg != "":
+		box.add_child(_lab(admin_msg, 13, Color("ffa24d")))
+	for sec in Admin.sections(g):
+		_hdr(box, String(sec["t"]))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 4)
+		grid.add_theme_constant_override("v_separation", 4)
+		for it in sec["items"]:
+			var id: String = String(it[0])
+			var b := _btn(String(it[1]), func():
+				admin_msg = Admin.run(g, id)
+				_refresh())
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			grid.add_child(b)
+		box.add_child(grid)
+	_hdr(box, "Переехать в любую страну мгновенно")
+	var listing: Array = countries_sorted if not countries_sorted.is_empty() else Data.countries
+	if admin_pick == null or not is_instance_valid(admin_pick):
+		admin_pick = OptionButton.new()
+		for cc in listing:
+			admin_pick.add_item(String(cc["ru"]))
+	if admin_pick.get_parent() != null:
+		admin_pick.get_parent().remove_child(admin_pick)
+	box.add_child(admin_pick)
+	box.add_child(_btn("Переехать (бесплатно, без визы и очков)", func():
+		var sel := mini(maxi(admin_pick.selected, 0), listing.size() - 1)
+		admin_msg = Admin.run(g, "move", String(listing[sel]["iso"]))
+		_refresh()))
+	_hdr(box, "Имя")
+	if admin_name == null or not is_instance_valid(admin_name):
+		admin_name = LineEdit.new()
+		admin_name.placeholder_text = "новое имя"
+	if admin_name.get_parent() != null:
+		admin_name.get_parent().remove_child(admin_name)
+	box.add_child(admin_name)
+	box.add_child(_btn("Переименовать", func():
+		admin_msg = Admin.run(g, "rename", admin_name.text)
+		admin_name.text = ""
+		_refresh()))
 
 
 func _load_slot(slot: String) -> void:
@@ -1520,6 +1614,8 @@ func _qa_run() -> void:
 		await _qa_elect()
 	elif qa_mode == "menu":
 		await _qa_menu()
+	elif qa_mode == "admin":
+		await _qa_admin()
 	elif qa_mode == "demo2":
 		await _qa_demo2()
 	elif qa_mode == "text":
@@ -1653,6 +1749,27 @@ func _qa_menu() -> void:
 	_qa_decide()
 	await _qa_wait(1.0)
 	Save.delete("slot1")
+
+
+func _qa_admin() -> void:
+	await _qa_adult("FRA", 30)
+	_advance(1)
+	_qa_decide()
+	_open_menu()
+	await _qa_wait(2.0)                  # снимок меню с переключателем (админ-режим выключен)
+	admin_mode = true
+	_apply_admin_tab()
+	_open_menu()
+	await _qa_wait(2.0)                  # снимок меню при включённом админ-режиме
+	overlay.visible = false
+	tabs.current_tab = tabs.get_child_count() - 1
+	admin_msg = Admin.run(g, "president")
+	_refresh()
+	await _qa_wait(2.0)                  # вкладка «Админ» после «Стать президентом»
+	admin_msg = Admin.run(g, "m1b")
+	Admin.run(g, "rep_good")
+	_refresh()
+	await _qa_wait(2.0)
 
 
 func _qa_nn() -> void:

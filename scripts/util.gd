@@ -48,7 +48,9 @@ static func poisson(lam: float) -> int:
 static func money(x: float) -> String:
 	var a := absf(x)
 	var s := ""
-	if a >= 1e9:
+	if a >= 1e12:
+		s = "%.1f трлн" % (a / 1e12)
+	elif a >= 1e9:
 		s = "%.1f млрд" % (a / 1e9)
 	elif a >= 1e6:
 		s = "%.1f млн" % (a / 1e6)
