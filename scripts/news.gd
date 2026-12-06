@@ -112,7 +112,7 @@ static func state(g: Sim) -> Dictionary:
 
 # ------------------------------------------------------------------ признаки (зеркало news_spec.featurize)
 static func _l10(x: float) -> float:
-	return log(x) / log(10.0)
+	return log(maxf(x, 1.0)) / log(10.0)       # аргумент всегда ≥ 1; отрицательная сумма не должна давать NaN
 
 
 static func features(ev: Dictionary) -> PackedFloat32Array:
@@ -164,6 +164,9 @@ static func features(ev: Dictionary) -> PackedFloat32Array:
 		var ak: Array = L["ak"]
 		for i in ak.size():
 			f[int(FIX["v_" + String(ak[i])])] = clampf(float(vec[i]), 0.0, 1.0)
+	for i in D:
+		if is_nan(f[i]) or is_inf(f[i]):
+			f[i] = 0.0
 	return f
 
 
@@ -1061,8 +1064,8 @@ static func _spotlight(g: Sim) -> void:
 		return
 	var u := g.unit()
 	var nw := g.net_worth()
-	if randf() < 0.05 * float(lv):
-		var gift := minf(nw * 0.002, u * 30.0)
+	if randf() < 0.05 * float(lv) and nw > u * 20.0:
+		var gift := maxf(0.0, minf(nw * 0.002, u * 30.0))
 		g.ask("Письма с просьбами", "После новостей о вашем состоянии вам пишут сотни людей: лечение, долги, стартапы. Люди просят помощи.", [
 			["Помочь деньгами (%s)" % U.money(gift), func():
 				if p.money < gift:

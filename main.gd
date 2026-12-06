@@ -547,6 +547,8 @@ func _birth(force_iso: String = "") -> void:
 	var iso := force_iso
 	if iso == "" and country_pick != null and country_pick.selected > 0:
 		iso = String(countries_sorted[country_pick.selected - 1]["iso"])
+	if g != null:
+		g.decisions.clear()      # окна выбора держат лямбды со ссылкой на прежнюю жизнь (цикл) — отпускаем её
 	g = Sim.new()
 	g.new_life(iso)
 	log_idx = 0
@@ -584,8 +586,9 @@ func _advance(n: int) -> void:
 	_show_decision()
 
 
-func _submit(t: String) -> void:
-	if g == null or g.over or t.strip_edges() == "":
+func _submit(t_raw: String) -> void:
+	var t: String = U.clean_text(t_raw)
+	if g == null or g.over or t == "":
 		return
 	if not g.decisions.is_empty():
 		return
@@ -1552,6 +1555,8 @@ func _load_slot(slot: String) -> void:
 		if menu_status != null and is_instance_valid(menu_status):
 			menu_status.text = "Не удалось загрузить: " + Save.last_error
 		return
+	if g != null:
+		g.decisions.clear()
 	g = s
 	log_rt.clear()
 	log_idx = maxi(0, g.log.size() - 60)
@@ -1616,6 +1621,8 @@ func _qa_run() -> void:
 		await _qa_menu()
 	elif qa_mode == "admin":
 		await _qa_admin()
+	elif qa_mode == "uifuzz":
+		await _qa_uifuzz()
 	elif qa_mode == "demo2":
 		await _qa_demo2()
 	elif qa_mode == "text":
@@ -1749,6 +1756,82 @@ func _qa_menu() -> void:
 	_qa_decide()
 	await _qa_wait(1.0)
 	Save.delete("slot1")
+
+
+func _qa_uifuzz() -> void:
+	## «игра» через интерфейс: случайные тексты (в т.ч. с BBCode), месяцы, вкладки, окна, админ-меню, смерти и новые жизни.
+	## Длительность — LIFE_SECS секунд (по умолчанию 60); ошибки скриптов видны в журнале запуска.
+	var secs: float = float(OS.get_environment("LIFE_SECS")) if OS.get_environment("LIFE_SECS") != "" else 60.0
+	var deadline: int = Time.get_ticks_msec() + int(secs * 1000.0)
+	var pool: Array = []
+	var f := FileAccess.open("res://data/phrases.json", FileAccess.READ)
+	var ph: Dictionary = JSON.parse_string(f.get_as_text())
+	for e in ph["e"]:
+		for form in String(e[0]).split("|"):
+			if form.length() >= 3:
+				pool.append(form)
+	var odd := ["[img]res://icon.svg[/img]", "[url=https://example.com]ссылка[/url] [b]жирный", "[color=red][font_size=90]огромный", "%s %d %%", "а".repeat(600),
+		"[lb]", "\n\n\n", "😀😀", "[/b][/color]", "[table=2][cell]x[/cell]"]
+	admin_mode = true
+	_apply_admin_tab()
+	seed(int(OS.get_environment("LIFE_SEED")) if OS.get_environment("LIFE_SEED") != "" else 7)
+	_birth("")
+	await _qa_wait(0.2)
+	_qa_decide()
+	var ids: Array = []
+	for sec in Admin.sections(g):
+		for it in sec["items"]:
+			if not String(it[0]) in ["resign", "ww"]:
+				ids.append(String(it[0]))
+	var steps := 0
+	var lives := 1
+	while Time.get_ticks_msec() < deadline:
+		steps += 1
+		if g.over:
+			_show_end()
+			await get_tree().process_frame
+			print("UIFUZZ жизнь %d окончена: %d лет, %s" % [lives, g.p.age_years(), g.p.death_cause])
+			lives += 1
+			_birth("")
+			_qa_decide()
+			continue
+		var r := randf()
+		if r < 0.40:
+			_submit(String(pool[randi() % pool.size()]) if randf() < 0.8 else String(odd[randi() % odd.size()]))
+		elif r < 0.50:
+			var ms: Array = Actions.menu()
+			Acts.do_menu(g, String(ms[randi() % ms.size()]["id"]))
+			_refresh()
+		elif r < 0.56:
+			if g.p.age_years() < 30 and randf() < 0.5:
+				admin_msg = Admin.run(g, "adult30")
+			else:
+				admin_msg = Admin.run(g, String(ids[randi() % ids.size()]))
+			_refresh()
+		elif r < 0.62:
+			_open_menu()
+			await get_tree().process_frame
+			overlay.visible = false
+		elif r < 0.65:
+			_open_ideas()
+			await get_tree().process_frame
+			ideas_q.text = String(pool[randi() % pool.size()]).left(4)
+			_fill_ideas()
+			ideas.visible = false
+		elif r < 0.68 and not g.p.npcs.is_empty():
+			sel_npc = randi() % g.p.npcs.size()
+			_refresh()
+		else:
+			_advance(1 + randi() % 3)
+		_qa_decide()
+		for k in 2:
+			var ti := randi() % tabs.get_child_count()
+			if not tabs.is_tab_hidden(ti):
+				tabs.current_tab = ti
+		_refresh()
+		if steps % 3 == 0:
+			await get_tree().process_frame
+	print("UIFUZZ шагов %d, жизней %d" % [steps, lives])
 
 
 func _qa_admin() -> void:

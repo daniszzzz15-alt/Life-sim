@@ -93,7 +93,7 @@ static func find_target(g: Sim, text: String) -> Npc:
 
 static func submit(g: Sim, text: String) -> void:
 	## единая точка входа для поля ввода: переезд в другую страну, проекты, а всё остальное — нейросеть и каталог действий
-	var t := text.strip_edges()
+	var t := U.clean_text(text)
 	if t == "":
 		return
 	var neg: bool = bool(TinyNet.parse(t)["negated"])

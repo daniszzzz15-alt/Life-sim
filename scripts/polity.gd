@@ -248,8 +248,16 @@ static func looks_political(text: String, g: Sim = null) -> bool:
 	return best >= 0.5 and float(fr["magnitude"]) >= 0.2
 
 
+static func clamp_state(pol: Dictionary) -> void:
+	## события и указы двигают показатели напрямую; здесь они возвращаются в диапазон 0..100
+	for k in ["approval", "unrest", "army", "elite", "legit"]:
+		if pol.has(k):
+			pol[k] = clampf(float(pol[k]), 0.0, 100.0)
+
+
 static func decree(g: Sim, text: String) -> Dictionary:
 	## -> {ok, lines: Array[String], frames: Array}
+	text = U.clean_text(text, 800)
 	PresNet.load_weights()
 	var res := {"ok": false, "lines": [], "frames": []}
 	if not is_pres(g):
@@ -281,6 +289,7 @@ static func decree(g: Sim, text: String) -> Dictionary:
 		"affected": float(g.c["pop"]) * clampf(0.1 + 0.6 * float(ords[0]["magnitude"]), 0.1, 0.9), "novelty": 0.4}, {"nolog": true})
 	g.pol["decrees"] = int(g.pol["decrees"]) + ords.size()
 	g.pol["last_decree"] = text.substr(0, 160)
+	clamp_state(g.pol)
 	return res
 
 
@@ -682,6 +691,7 @@ static func month(g: Sim) -> void:
 	var pol: Dictionary = g.pol
 	var c: Dictionary = g.c
 	pol["months_in"] = int(pol["months_in"]) + 1
+	clamp_state(pol)
 	if g.p.jail_months > 0:
 		g.p.ap = 1
 	var rep: Array = []
@@ -698,6 +708,15 @@ static func month(g: Sim) -> void:
 		dead_m += int(r["dead"])
 		if not String(r["text"]).is_empty():
 			rep.append(String(r["text"]))
+	if laws.size() > 80:                 # отменённые и истёкшие законы не копим вечно (важно для долгого правления и сохранений)
+		var extra: int = laws.size() - 80
+		var keep: Array = []
+		for lw in laws:
+			if extra > 0 and not bool(lw["active"]):
+				extra -= 1
+				continue
+			keep.append(lw)
+		pol["laws"] = keep
 	_economy(g, dead_m)
 	rep.append_array(Foreign.month(g))
 	_nuke_program(g, rep)
@@ -707,6 +726,8 @@ static func month(g: Sim) -> void:
 	if imp and (int(pol["months_in"]) % 3 == 0 or dead_m > 0):
 		for t in rep:
 			g.say(String(t), "bad" if ("расстрел" in String(t) or "погиб" in String(t) or "убит" in String(t)) else "world")
+	if is_pres(g):
+		clamp_state(pol)
 	if bool(pol.get("resign", false)):
 		leave_office(g, "отставка")
 		return
@@ -1146,13 +1167,14 @@ static func _overthrown(g: Sim) -> void:
 	else:
 		p.money *= 0.6
 		g.say("Вас свергли (%s). Вам удалось уйти в тень и сохранить часть денег." % why, "bad")
-	p.rep["fame"] = float(p.rep["fame"]) - 10.0
+	p.rep["fame"] = maxf(0.0, float(p.rep["fame"]) - 10.0)
 	leave_office(g, why)
 
 
 # ------------------------------------------------------------------ сводка для интерфейса
 static func status_lines(g: Sim) -> Array:
 	var pol: Dictionary = g.pol
+	clamp_state(pol)
 	var c: Dictionary = g.c
 	var base: Dictionary = pol["base"]
 	var lines: Array = []
@@ -1178,7 +1200,7 @@ static func repeal(g: Sim, id: int) -> bool:
 	for law in g.pol.get("laws", []):
 		if int(law["id"]) == id and bool(law["active"]):
 			law["active"] = false
-			g.pol["approval"] = float(g.pol["approval"]) + 2.0
+			g.pol["approval"] = minf(100.0, float(g.pol["approval"]) + 2.0)
 			g.say("Закон №%d отменён." % id, "info")
 			return true
 	return false

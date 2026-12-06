@@ -108,8 +108,26 @@ func _all() -> void:
 	ok(not Polity.is_pres(g2) and g2.p.office == 0, "отставка")
 	var g3 := _life("FRA", 8)
 	ok(Admin.run(g3, "president").contains("Слишком молоды"), "ребёнка президентом не сделать")
+	var by0: int = g3.p.birth_year
+	var npc_ages: Array = []
+	for n in g3.p.npcs:
+		npc_ages.append(float(n.age))
 	Admin.run(g3, "adult30")
 	ok(g3.p.age_years() == 30, "повзрослел до 30")
+	ok(g3.p.birth_year == g3.w.year - 30 and g3.p.birth_year < by0, "год рождения пересчитан под возраст 30")
+	var older := 0
+	for i in g3.p.npcs.size():
+		if i < npc_ages.size() and (float(g3.p.npcs[i].age) > float(npc_ages[i]) + 20.0 or not g3.p.npcs[i].alive):
+			older += 1
+	ok(older == npc_ages.size() and older > 0, "близкие повзрослели вместе с игроком (или умерли от старости)")
+	Admin.run(g3, "rename", "[b]Имя[/b]\n[color=red]")
+	ok(not g3.p.name.contains("[") and g3.p.name.length() <= 40, "в имени нет квадратных скобок (BBCode)")
+	Acts.submit(g3, "пойти гулять [table=2][cell]x[/cell] [img]res://icon.svg[/img] [url=x]ссылка[/url]")
+	var bad_log := 0
+	for e in g3.log:
+		if String(e["t"]).contains("[table") or String(e["t"]).contains("[img") or String(e["t"]).contains("[url"):
+			bad_log += 1
+	ok(bad_log == 0, "BBCode из текста игрока не попадает в журнал")
 	Admin.run(g3, "president")
 	ok(Polity.is_pres(g3), "после взросления стал президентом")
 	print("— переезд, мир, имя")

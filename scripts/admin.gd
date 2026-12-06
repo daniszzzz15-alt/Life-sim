@@ -52,7 +52,15 @@ static func run(g: Sim, id: String, arg: String = "") -> String:
 			if p.age_years() >= 30:
 				msg = "Вам уже %d." % p.age_years()
 			else:
+				var gained: float = float(30 * 12 - p.age_m) / 12.0
 				p.age_m = 30 * 12
+				p.birth_year = g.w.year - 30
+				for nd in p.npcs:                  # близкие тоже взрослеют, иначе родители окажутся моложе вас
+					var n: Npc = nd
+					if n.alive:
+						n.age += gained
+						if n.age > (25.0 if n.role == "pet" else 95.0):
+							n.alive = false
 				p.stage = "none"
 				p.stage_left = 0
 				p.in_school = false
@@ -200,7 +208,7 @@ static func run(g: Sim, id: String, arg: String = "") -> String:
 		"move":
 			msg = move_to(g, arg)
 		"rename":
-			var nm: String = arg.strip_edges()
+			var nm: String = U.clean_text(arg, 40)
 			if nm == "":
 				return "Имя пустое."
 			p.name = nm

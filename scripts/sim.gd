@@ -251,6 +251,8 @@ func die(cause: String) -> void:
 		p.health = 100.0
 		say("[админ] Бессмертие: вы пережили «%s»." % cause, "info")
 		return
+	if cause.length() > 1 and cause.substr(1, 1) != cause.substr(1, 1).to_upper():
+		cause = cause.substr(0, 1).to_lower() + cause.substr(1)     # «Пневмония» и «рак» — один стиль
 	p.alive = false
 	p.death_cause = cause
 	p.death_year = w.year

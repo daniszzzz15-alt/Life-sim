@@ -461,6 +461,7 @@ static func due(g: Sim) -> void:
 					pol["term_limit"] = 0
 					pol["legit"] = float(pol["legit"]) - 25.0
 					pol["unrest"] = float(pol["unrest"]) + 15.0
+					Polity.clamp_state(pol)
 					g.say("Вы остались у власти вопреки конституции. Выборов больше не будет.", "bad")
 					g.w.push("%s: президент остаётся у власти вопреки конституции." % g.cn(), true)
 					News.emit(g, "term_ext", {"scope": "national", "sev": 0.9}, {"nolog": true})
@@ -525,6 +526,7 @@ static func _ai_only(g: Sim, news: bool) -> void:
 
 static func submit(g: Sim, speech_text: String, spend_frac: float = 0.15) -> Dictionary:
 	## игрок подал речь -> голосование 100 нейросетей -> итог
+	speech_text = U.clean_text(speech_text, 3000, true)
 	load_weights()
 	PresNet.load_weights()
 	var p := g.p

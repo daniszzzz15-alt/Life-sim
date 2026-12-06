@@ -39,7 +39,9 @@ var family_q := 0.5           # квантиль семьи (0 беднейши�
 
 var conditions: Array = []    # болезни/травмы: {id,name,kind,sev,months,chronic}
 var immune: Dictionary = {}   # id патогена -> 0..1
-var addiction := 0.0
+var addiction := 0.0:
+	set(v):
+		addiction = 0.0 if is_nan(v) else clampf(v, 0.0, 100.0)
 var npcs: Array = []
 var rep := {"fear": 0.0, "respect": 10.0, "trust": 50.0, "infamy": 0.0, "fame": 0.0}
 var online := {"followers": 0, "privacy": 100.0, "troll": 0.0, "doxxed": 0}
@@ -73,7 +75,9 @@ var party := false
 var abused := 0               # месяцев жестокого обращения дома
 var pan_vax := {}             # привит от пандемий
 var fun_m := 0.0              # недавнее веселье
-var stress := 0.0
+var stress := 0.0:
+	set(v):
+		stress = 0.0 if is_nan(v) else clampf(v, 0.0, 100.0)
 var lifestyle := {"alc": 0.0, "smoke": 0.0, "drug": 0.0}
 var last_text := ""
 

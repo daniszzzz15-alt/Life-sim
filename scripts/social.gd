@@ -4,7 +4,10 @@ extends RefCounted
 
 
 static func rep(g: Sim, k: String, d: float) -> void:
-	g.p.rep[k] = clampf(float(g.p.rep[k]) + d, 0.0, 100.0)
+	var cur: float = float(g.p.rep[k])
+	if is_nan(cur) or is_inf(cur):
+		cur = 0.0
+	g.p.rep[k] = clampf(cur + d, 0.0, 100.0)
 
 
 static func stranger(g: Sim, role: String = "stranger", age: float = -1.0) -> Npc:

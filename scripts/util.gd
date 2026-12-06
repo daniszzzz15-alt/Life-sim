@@ -3,6 +3,15 @@ extends RefCounted
 ## Мелкие помощники: случайности, форматирование. Используем глобальный randf(), чтобы QA-прогоны повторялись.
 
 
+static func clean_text(t: String, max_len: int = 600, keep_nl: bool = false) -> String:
+	## текст игрока попадает в журнал, итоги жизни и окна с BBCode: квадратные скобки и управляющие символы заменяем,
+	## а длину ограничиваем (иначе вставленный в поле мегабайт текста подвесит нейросеть)
+	var s := t.replace("[", "(").replace("]", ")").replace("\r", "")
+	if not keep_nl:
+		s = s.replace("\n", " ").replace("\t", " ")
+	return s.strip_edges().left(max_len)
+
+
 static func chance(p: float) -> bool:
 	return randf() < p
 

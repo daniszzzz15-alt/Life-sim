@@ -140,7 +140,7 @@ static func run(g: Sim, id: String, v: PackedFloat32Array, npc: Npc, out: Dictio
 				_refund(g, out)
 				return true
 			var inc: float = float(p.job.get("sal", 0.0)) * 12.0
-			if (price_h - down) > inc * 8.0 or p.record > 0.4:
+			if (price_h - down + p.debt) > inc * 8.0 or p.record > 0.4:
 				g.say("Банк отказал: для такой ипотеки доход слишком мал.", "bad")
 				_refund(g, out)
 				return true
